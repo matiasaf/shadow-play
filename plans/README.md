@@ -53,7 +53,7 @@ links). Each plan ships as its own PR through `.agents/skills/ship-pr/SKILL.md`,
 | 014 | Hover/focus preview: neighborhood, tooltip, edge notes | P2 | M | 013 (soft) | DONE: mouse/keyboard preview separate from the selection, node tooltip (frame, year · director / films, obsessions), hoverable idea edges with their note (`feat/map-hover`) |
 | 015 | Replace the "all shared themes" layer with per-tag threads | P2 | M | 013 (hard) | DONE: no pairwise theme edges; theme picker draws one chronological thread, fits it and shows a tag dossier; panel tags and theme groups follow a thread; `AGENTS.md` invariant updated (`feat/map-tag-threads`) |
 | 016 | Map state in the URL and a "where to start" entry state | P2 | M | 015 (soft) | TODO |
-| 017 | Keep direction and both notes of written connections (backlinks) | P2 | M | 013, 014 (soft) | TODO |
+| 017 | Keep direction and both notes of written connections (backlinks) | P2 | M | 013, 014 (soft) | DONE: one idea link per pair with `notes[]` (direction + both sides' notes, 35 mutual pairs no longer lose one), `citedBy` on film nodes, arrowheads clipped to card/disc edges, panel "From this study" / "From other studies", directed edge tooltip, `AGENTS.md` invariant (`feat/map-link-direction`) |
 | 018 | Usable on phones: scroll-friendly touch, peek bar | P2 | M | 012 (soft) | TODO |
 | 019 | Accessible list view of the map (+ SVG semantics fix) | P2 | M | 016, 017 (soft) | TODO |
 | 020 | Size film nodes by how often they are cited | P3 | S | 012, 017 (hard) | TODO |

@@ -313,7 +313,7 @@ test.describe('map preview', () => {
     await page.mouse.move(point!.x, point!.y);
     const tooltip = page.locator('#map-tooltip');
     await expect(tooltip).toBeVisible();
-    await expect(tooltip).toContainText('↔');
+    await expect(tooltip).toContainText('→');
     await expect(page.locator('#graph .edge.is-hot')).toHaveCount(1);
   });
 
@@ -325,5 +325,90 @@ test.describe('map preview', () => {
     });
     await expect(page.locator('#map-tooltip')).toBeVisible();
     await expect(page.locator('#map-tooltip')).toContainText('Vertigo');
+  });
+});
+
+type GraphData = {
+  nodes: { id: string; kind: string; title: string }[];
+  links: { source: string; target: string; type: string; mutual?: boolean; notes?: { from: string; to: string; note: string }[] }[];
+};
+
+async function graphData(page: Page) {
+  return page.locator('#graph-data').evaluate((element) => JSON.parse(element.textContent || '{}') as GraphData);
+}
+
+/** Relation titles listed under the panel heading `heading`, until the next heading. */
+async function panelSection(page: Page, heading: string) {
+  return page.locator('#panel-conns > li').evaluateAll((items, heading) => {
+    const result: { title: string; note: string }[] = [];
+    let inside = false;
+    for (const item of items) {
+      if (item.classList.contains('relation-heading')) {
+        inside = item.textContent === heading;
+        continue;
+      }
+      if (inside && item.classList.contains('relation-idea')) {
+        result.push({
+          title: item.querySelector('strong')?.textContent ?? '',
+          note: item.querySelector('.why')?.textContent ?? '',
+        });
+      }
+    }
+    return result;
+  }, heading);
+}
+
+test.describe('map link direction', () => {
+  test('a film lists the studies that point to it', async ({ page }) => {
+    await openMap(page, '/map/#film:vertigo');
+    const incoming = await panelSection(page, 'From other studies');
+    expect(incoming.length).toBeGreaterThanOrEqual(5);
+    await expect(page.locator('#panel-kicker')).toContainText(`cited by ${incoming.length}`);
+  });
+
+  test('a mutual pair shows both notes', async ({ page }) => {
+    await openMap(page);
+    const data = await graphData(page);
+    const pair = data.links.find((item) => item.mutual)!;
+    expect(pair.notes).toHaveLength(2);
+    // A hash-only navigation would not reload the page; load the map afresh.
+    await page.goto('about:blank');
+    await openMap(page, `/map/#${pair.source}`);
+    const otherTitle = data.nodes.find((item) => item.id === pair.target)!.title;
+    const outgoing = (await panelSection(page, 'From this study')).filter((item) => item.title === otherTitle);
+    const incoming = (await panelSection(page, 'From other studies')).filter((item) => item.title === otherTitle);
+    expect(outgoing).toHaveLength(1);
+    expect(incoming).toHaveLength(1);
+    expect(outgoing[0]!.note).not.toBe(incoming[0]!.note);
+  });
+
+  test('idea edges carry arrowheads, both ways when mutual', async ({ page }) => {
+    await openMap(page);
+    const edges = await page.locator('#graph .edge-idea').evaluateAll((lines) =>
+      lines.map((line) => ({
+        end: line.getAttribute('marker-end'),
+        start: line.getAttribute('marker-start'),
+        mutual: (line as unknown as { __data__: { mutual?: boolean } }).__data__.mutual ?? false,
+      }))
+    );
+    expect(edges.length).toBeGreaterThan(50);
+    for (const edge of edges) {
+      expect(edge.end).toMatch(/^url\(#arrow-idea/);
+      if (edge.mutual) expect(edge.start).toMatch(/^url\(#arrow-idea/);
+      else expect(edge.start).toBeNull();
+    }
+    expect(edges.some((edge) => edge.mutual)).toBe(true);
+  });
+
+  test('no written note is lost', async ({ page }) => {
+    await openMap(page);
+    const data = await graphData(page);
+    const notes = data.links.filter((item) => item.type === 'idea').flatMap((item) => item.notes ?? []);
+    const pairs = data.links.filter((item) => item.type === 'idea');
+    // Every declaration between existing films keeps its own note and direction.
+    expect(notes.length).toBeGreaterThan(pairs.length);
+    expect(new Set(notes.map((item) => `${item.from}>${item.to}`)).size).toBe(notes.length);
+    expect(pairs.filter((item) => item.mutual).length).toBe(notes.length - pairs.length);
+    for (const item of notes) expect(item.note.length).toBeGreaterThan(0);
   });
 });

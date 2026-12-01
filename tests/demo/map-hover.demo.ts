@@ -48,7 +48,7 @@ test('map hover', async ({ page, pause }) => {
   const edge = await openConnection(page);
   if (edge) {
     await page.mouse.move(edge.x, edge.y, { steps: 22 });
-    await expect(page.locator('#map-tooltip')).toContainText('↔');
+    await expect(page.locator('#map-tooltip')).toContainText('→');
     await pause(2400);
   }
 
