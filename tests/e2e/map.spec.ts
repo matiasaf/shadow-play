@@ -103,3 +103,60 @@ test.describe('map layout', () => {
     await expect.poll(() => zoomScale(page)).toBeLessThan(fitted);
   });
 });
+
+test.describe('map panel', () => {
+  const conns = '#panel-conns';
+
+  test('lists ideas and hides themes while that layer is off', async ({ page }) => {
+    await openMap(page, '/map/#film:vertigo');
+    await expect(page.locator('#panel-title')).toHaveText('Vertigo');
+    await expect(page.locator(`${conns} .relation-idea`).first()).toBeVisible();
+    await expect(page.locator(`${conns} .relation-theme`)).toHaveCount(0);
+    await expect(page.locator(`${conns} .relation-group`)).toHaveCount(0);
+    await expect(page.locator(`${conns} .relation-hint button`)).toHaveText(/^Show \d+ shared themes?$/);
+  });
+
+  test('the hint turns themes on and shows one group per tag', async ({ page }) => {
+    await openMap(page, '/map/#film:vertigo');
+    await page.locator(`${conns} .relation-hint button`).click();
+    await expect(page.locator('[data-layer="theme"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(`${conns} .relation-hint`)).toHaveCount(0);
+    expect(await page.locator(`${conns} .relation-group`).count()).toBeGreaterThan(0);
+
+    // Ideas come before themes.
+    const order = await page
+      .locator(`${conns} > li`)
+      .evaluateAll((items) => items.map((item) => item.className));
+    const lastIdea = order.lastIndexOf('relation-card relation-idea');
+    const firstGroup = order.indexOf('relation-group');
+    expect(lastIdea).toBeLessThan(firstGroup);
+  });
+
+  test('a theme chip selects that film', async ({ page }) => {
+    await openMap(page, '/map/#film:vertigo');
+    await page.locator(`${conns} .relation-hint button`).click();
+    const group = page.locator(`${conns} .relation-group details`).first();
+    if (!(await group.evaluate((details) => (details as HTMLDetailsElement).open))) {
+      await group.locator('summary').click();
+    }
+    const chip = group.locator('.relation-chip').first();
+    const title = await chip.locator('strong').textContent();
+    await chip.click();
+    await expect(page.locator('#panel-title')).toHaveText(title!);
+    await expect(page.locator('#graph .node.is-active')).toHaveAttribute('aria-label', title!);
+  });
+
+  test('turning ideas off removes them from the panel', async ({ page }) => {
+    await openMap(page, '/map/#film:vertigo');
+    await expect(page.locator(`${conns} .relation-idea`).first()).toBeVisible();
+    await page.locator('[data-layer="idea"]').click();
+    await expect(page.locator(`${conns} .relation-idea`)).toHaveCount(0);
+  });
+
+  test('works in Spanish', async ({ page }) => {
+    await openMap(page, '/es/map/#film:vertigo');
+    await expect(page.locator(`${conns} .relation-idea`).first()).toBeVisible();
+    await expect(page.locator(`${conns} .relation-theme`)).toHaveCount(0);
+    await expect(page.locator(`${conns} .relation-hint button`)).toHaveText(/^Mostrar \d+ temas? compartidos?$/);
+  });
+});
