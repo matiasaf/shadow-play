@@ -107,23 +107,13 @@ test.describe('map layout', () => {
 test.describe('map panel', () => {
   const conns = '#panel-conns';
 
-  test('lists ideas and hides themes while that layer is off', async ({ page }) => {
+  test('lists ideas first, then one theme group per tag', async ({ page }) => {
     await openMap(page, '/map/#film:vertigo');
     await expect(page.locator('#panel-title')).toHaveText('Vertigo');
     await expect(page.locator(`${conns} .relation-idea`).first()).toBeVisible();
-    await expect(page.locator(`${conns} .relation-theme`)).toHaveCount(0);
-    await expect(page.locator(`${conns} .relation-group`)).toHaveCount(0);
-    await expect(page.locator(`${conns} .relation-hint button`)).toHaveText(/^Show \d+ shared themes?$/);
-  });
-
-  test('the hint turns themes on and shows one group per tag', async ({ page }) => {
-    await openMap(page, '/map/#film:vertigo');
-    await page.locator(`${conns} .relation-hint button`).click();
-    await expect(page.locator('[data-layer="theme"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator(`${conns} .relation-hint`)).toHaveCount(0);
     expect(await page.locator(`${conns} .relation-group`).count()).toBeGreaterThan(0);
+    await expect(page.locator(`${conns} .relation-hint`)).toHaveCount(0);
 
-    // Ideas come before themes.
     const order = await page
       .locator(`${conns} > li`)
       .evaluateAll((items) => items.map((item) => item.className));
@@ -134,10 +124,9 @@ test.describe('map panel', () => {
 
   test('a theme chip selects that film', async ({ page }) => {
     await openMap(page, '/map/#film:vertigo');
-    await page.locator(`${conns} .relation-hint button`).click();
     const group = page.locator(`${conns} .relation-group details`).first();
     if (!(await group.evaluate((details) => (details as HTMLDetailsElement).open))) {
-      await group.locator('summary').click();
+      await group.locator('summary .relation-group-tag').click();
     }
     const chip = group.locator('.relation-chip').first();
     const title = await chip.locator('strong').textContent();
@@ -156,8 +145,67 @@ test.describe('map panel', () => {
   test('works in Spanish', async ({ page }) => {
     await openMap(page, '/es/map/#film:vertigo');
     await expect(page.locator(`${conns} .relation-idea`).first()).toBeVisible();
-    await expect(page.locator(`${conns} .relation-theme`)).toHaveCount(0);
-    await expect(page.locator(`${conns} .relation-hint button`)).toHaveText(/^Mostrar \d+ temas? compartidos?$/);
+    await expect(page.locator(`${conns} .relation-heading`).last()).toHaveText('Temas compartidos');
+  });
+});
+
+test.describe('map theme threads', () => {
+  const picker = '#map-theme';
+
+  /** Picks the first real theme and returns its tag and film count from the option label. */
+  async function pickFirstTheme(page: Page) {
+    const option = page.locator(`${picker} option:not([value=""])`).first();
+    const tag = (await option.getAttribute('value'))!;
+    const label = (await option.textContent())!;
+    const count = Number(/\((\d+)\)$/.exec(label)?.[1]);
+    await page.locator(picker).selectOption(tag);
+    return { tag, count };
+  }
+
+  test('draws no pairwise theme edges', async ({ page }) => {
+    await openMap(page);
+    await expect(page.locator('#graph .edge-theme')).toHaveCount(0);
+  });
+
+  for (const path of ['/map/', '/es/map/']) {
+    test(`picking a theme draws its thread on ${path}`, async ({ page }) => {
+      await openMap(page, path);
+      const { count } = await pickFirstTheme(page);
+      expect(count).toBeGreaterThan(1);
+      await expect(page.locator('#graph .node.is-tag-hit')).toHaveCount(count);
+      await expect(page.locator('#graph .tag-thread')).toHaveAttribute('d', /^M.+/);
+    });
+  }
+
+  test('with nothing selected the panel shows the theme dossier', async ({ page }) => {
+    await openMap(page);
+    const { tag, count } = await pickFirstTheme(page);
+    await expect(page.locator('#panel-title')).toHaveText(tag);
+    await expect(page.locator('#panel-conns .relation-theme')).toHaveCount(count);
+    const href = await page.locator('#panel-link').getAttribute('href');
+    expect(href).toContain('view=themes');
+    expect(href).toContain(`theme=${encodeURIComponent(tag)}`);
+  });
+
+  test('choosing "None" clears the thread', async ({ page }) => {
+    await openMap(page);
+    await pickFirstTheme(page);
+    await expect(page.locator('#graph .node.is-tag-hit').first()).toBeVisible();
+    await page.locator(picker).selectOption('');
+    await expect(page.locator('#graph .node.is-tag-hit')).toHaveCount(0);
+    await expect(page.locator('#graph .tag-thread')).toBeHidden();
+    await expect(page.locator('#graph .tag-thread')).not.toHaveAttribute('d', /.+/);
+  });
+
+  test('a panel tag opens its thread', async ({ page }) => {
+    await openMap(page, '/map/#film:vertigo');
+    const button = page.locator('#panel-tags .tag-thread-button').first();
+    const tag = (await button.textContent())!;
+    await button.click();
+    await expect(page.locator(picker)).toHaveValue(tag);
+    await expect(page.locator('#panel-title')).toHaveText(tag);
+    await expect(page.locator('#graph .node[data-id="film:vertigo"]')).toHaveClass(/is-tag-hit/);
+    await expect(page.locator('#graph .tag-thread')).toHaveAttribute('d', /^M.+/);
   });
 });
 
