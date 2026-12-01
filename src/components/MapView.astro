@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { useTranslations, localizePath, type Lang } from '../i18n/ui';
 import { getMovies, slugOf } from '../lib/movies';
 import { directorSlug, getDirectors, obsessionsOf } from '../lib/directors';
+import { themeHref } from '../lib/format';
 import { forceCollide, forceCenter, forceLink, forceManyBody, forceSimulation, type SimulationNodeDatum } from 'd3';
 
 interface Props {
@@ -39,10 +40,7 @@ const directorNodes = directors.map((director) => ({
 
 const filmIds = new Set(filmNodes.map((node) => node.slug));
 const keyFor = (a: string, b: string) => [a, b].sort().join('__');
-const relationLinks = new Map<
-  string,
-  { source: string; target: string; type: 'idea' | 'theme'; note: string }
->();
+const relationLinks = new Map<string, { source: string; target: string; type: 'idea'; note: string }>();
 
 for (const movie of movies) {
   const from = slugOf(movie);
@@ -53,24 +51,6 @@ for (const movie of movies) {
       target: `film:${connection.slug}`,
       type: 'idea',
       note: connection.note,
-    });
-  }
-}
-
-for (let i = 0; i < movies.length; i++) {
-  for (let j = i + 1; j < movies.length; j++) {
-    const a = movies[i]!;
-    const b = movies[j]!;
-    const aSlug = slugOf(a);
-    const bSlug = slugOf(b);
-    if (relationLinks.has(keyFor(aSlug, bSlug))) continue;
-    const shared = a.data.tags.filter((tag) => b.data.tags.includes(tag));
-    if (shared.length === 0) continue;
-    relationLinks.set(keyFor(aSlug, bSlug), {
-      source: `film:${aSlug}`,
-      target: `film:${bSlug}`,
-      type: 'theme',
-      note: `${t('map.shareNote')}: ${shared.join(', ')}`,
     });
   }
 }
@@ -86,9 +66,9 @@ const membershipLinks = directors.flatMap((director) =>
 
 // The layout is computed here, at build time, so the map looks the same on every screen
 // and in both languages. Only language-neutral links (director membership and written
-// connections, keyed by slug) shape it; theme links come from translated tags and are drawn
-// but do not pull. Nodes are sorted by id and start from a position hashed from their id, so
-// adding a film nudges its neighbours instead of reshuffling everything.
+// connections, keyed by slug) shape it; themes come from translated tags and are drawn as
+// per-tag threads that never pull. Nodes are sorted by id and start from a position hashed
+// from their id, so adding a film nudges its neighbours instead of reshuffling everything.
 const LAYOUT = { width: 1600, height: 1100 };
 
 const hashId = (value: string) => {
@@ -101,7 +81,7 @@ const hashId = (value: string) => {
 };
 
 type LayoutNode = SimulationNodeDatum & { id: string; kind: 'film' | 'director' };
-type LayoutLink = { source: string; target: string; type: 'membership' | 'idea' | 'theme' };
+type LayoutLink = { source: string; target: string; type: 'membership' | 'idea' };
 
 function computeLayout(
   graphNodes: { id: string; kind: 'film' | 'director' }[],
@@ -120,7 +100,6 @@ function computeLayout(
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const layoutLinks = graphLinks
-    .filter((link) => link.type !== 'theme')
     .map(({ source, target, type }) => ({ source, target, type }))
     .sort((a, b) => {
       const ka = `${a.source}>${a.target}`;
@@ -149,7 +128,7 @@ const allNodes = [...directorNodes, ...filmNodes];
 const allLinks = [...membershipLinks, ...relationLinks.values()];
 const positions = computeLayout(allNodes, allLinks, LAYOUT);
 // Tags shared by two or more films, each with its films in chronological order. The panel
-// groups a film's theme relations by these tags instead of listing every pair.
+// groups a film's themes by these tags, and the theme picker draws one as a thread.
 const filmsByTag = new Map<string, typeof filmNodes>();
 for (const film of filmNodes) {
   for (const tag of new Set(film.tags)) {
@@ -172,8 +151,12 @@ const graph = {
   links: allLinks,
   tags: tagIndex,
 };
-const ideaCount = [...relationLinks.values()].filter((link) => link.type === 'idea').length;
-const themeCount = [...relationLinks.values()].filter((link) => link.type === 'theme').length;
+const ideaCount = relationLinks.size;
+// Picker options: biggest threads first.
+const themeOptions = Object.entries(tagIndex)
+  .map(([tag, ids]) => ({ tag, count: ids.length }))
+  .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, lang));
+const themeHrefs = Object.fromEntries(themeOptions.map(({ tag }) => [tag, themeHref(tag, lang)]));
 
 const config = {
   filmsBase: localizePath('/films/', lang),
@@ -193,8 +176,10 @@ const config = {
   minimize: t('map.minimize'),
   ideasGroup: t('map.ideas'),
   themesGroup: t('map.themes'),
-  showTheme: t('map.showTheme'),
-  showThemes: t('map.showThemes'),
+  followThread: t('map.followThread'),
+  seeInArchive: t('map.seeInArchive'),
+  threadFilms: t('map.threadFilms'),
+  themeHrefs,
 };
 ---
 
@@ -236,9 +221,17 @@ const config = {
         <button class="layer-button is-active" type="button" data-layer="idea" aria-pressed="true">
           <i class="legend-line idea"></i><span>{t('map.ideas')}</span><b>{String(ideaCount).padStart(2, '0')}</b>
         </button>
-        <button class="layer-button" type="button" data-layer="theme" aria-pressed="false">
-          <i class="legend-line theme"></i><span>{t('map.themes')}</span><b>{String(themeCount).padStart(2, '0')}</b>
-        </button>
+        <label class="layer-button layer-picker" for="map-theme">
+          <i class="legend-line theme"></i>
+          <span class="layer-picker-copy">
+            <span>{t('map.themePicker')}</span>
+            <select id="map-theme">
+              <option value="">{t('map.themeNone')}</option>
+              {themeOptions.map(({ tag, count }) => <option value={tag}>{`${tag} (${count})`}</option>)}
+            </select>
+          </span>
+          <b>{String(themeOptions.length).padStart(2, '0')}</b>
+        </label>
       </div>
       <div class="map-tools" aria-label={t('map.find')}>
         <label class="map-search" for="map-search">
@@ -360,9 +353,10 @@ const config = {
     type Link = {
       source: string | GraphNode;
       target: string | GraphNode;
-      type: 'membership' | 'idea' | 'theme';
+      type: 'membership' | 'idea';
       note: string;
     };
+    type RelationType = Link['type'] | 'theme';
 
     const dataEl = document.getElementById('graph-data');
     const configEl = document.getElementById('map-config');
@@ -390,8 +384,10 @@ const config = {
         minimize: string;
         ideasGroup: string;
         themesGroup: string;
-        showTheme: string;
-        showThemes: string;
+        followThread: string;
+        seeInArchive: string;
+        threadFilms: string;
+        themeHrefs: Record<string, string>;
       };
       const svgEl = document.getElementById('graph') as unknown as SVGSVGElement;
       const panel = document.getElementById('panel')!;
@@ -462,15 +458,9 @@ const config = {
         .selectAll<SVGLineElement, Link>('line')
         .data(links)
         .join('line')
-        .attr('class', (item) => `edge edge-${item.type}`)
-        .classed('is-hidden', (item) => item.type === 'theme');
+        .attr('class', (item) => `edge edge-${item.type}`);
 
-      const labelFor = (item: Link) =>
-        item.type === 'idea'
-          ? config.ideaLabel
-          : item.type === 'theme'
-            ? config.themeLabel
-            : config.membershipLabel;
+      const labelFor = (item: Link) => (item.type === 'idea' ? config.ideaLabel : config.membershipLabel);
       const relationLabel = container
         .append('g')
         .attr('class', 'edge-labels')
@@ -490,6 +480,16 @@ const config = {
         .append('text')
         .attr('dy', '0.34em')
         .text(labelFor);
+
+      // The active theme thread: one curve through its films in chronological order, drawn
+      // under the nodes, plus a tick above each film so the stops stay readable.
+      const threadLayer = container.append('g').attr('class', 'tag-threads');
+      const threadPath = threadLayer.append('path').attr('class', 'tag-thread').style('display', 'none');
+      const threadLine = d3
+        .line<GraphNode>()
+        .x((item) => item.x!)
+        .y((item) => item.y!)
+        .curve(d3.curveCatmullRom.alpha(0.5));
 
       const node = container
         .append('g')
@@ -576,9 +576,28 @@ const config = {
         .attr('y', filmSize.height / 2 + 16)
         .text((item) => String((item as FilmNode).year));
 
-      // Theme links come from translated tags, so they are drawn but never pull: the layout
-      // stays identical to the one computed at build time, in either language.
-      const layoutLinks = links.filter((item) => item.type !== 'theme');
+      const tickLayer = container.append('g').attr('class', 'tag-ticks').attr('aria-hidden', 'true');
+      let activeTag: string | null = null;
+      const threadNodes = () =>
+        activeTag ? (graph.tags[activeTag] ?? []).map((id) => nodeById.get(id)!).filter(Boolean) : [];
+      const renderThread = () => {
+        const stops = threadNodes();
+        if (stops.length < 2) {
+          threadPath.style('display', 'none').attr('d', null);
+          tickLayer.selectAll('circle').remove();
+          return;
+        }
+        threadPath.style('display', null).attr('d', threadLine(stops));
+        tickLayer
+          .selectAll<SVGCircleElement, GraphNode>('circle')
+          .data(stops, (item) => item.id)
+          .join('circle')
+          .attr('class', 'tag-tick')
+          .attr('r', 4)
+          .attr('cx', (item) => item.x!)
+          .attr('cy', (item) => item.y! - filmSize.height / 2);
+      };
+
       const render = () => {
         link
           .attr('x1', (item) => (item.source as GraphNode).x!)
@@ -593,6 +612,7 @@ const config = {
             })`
         );
         node.attr('transform', (item) => `translate(${item.x},${item.y})`);
+        renderThread();
       };
       // The simulation only runs while a node is dragged; the first paint is the final layout.
       const simulation = d3
@@ -600,7 +620,7 @@ const config = {
         .force(
           'link',
           d3
-            .forceLink<GraphNode, Link>(layoutLinks)
+            .forceLink<GraphNode, Link>(links)
             .id((item) => item.id)
             .distance((item) => (item.type === 'membership' ? 145 : 250))
             .strength((item) => (item.type === 'membership' ? 0.92 : 0.14))
@@ -648,13 +668,15 @@ const config = {
         applyTransform(transform, motion(500));
       }
 
-      // Frame every node (director halos, film cards and their year labels) in the stage.
-      function fitView(animate: boolean) {
+      // Frame every node (director halos, film cards and their year labels) in the stage, or
+      // only a subset (a theme thread) without touching the zoom limits or the "moved" flag.
+      function fitView(animate: boolean, subset?: GraphNode[]) {
+        const framed = subset && subset.length > 0 ? subset : nodes;
         let minX = Infinity;
         let minY = Infinity;
         let maxX = -Infinity;
         let maxY = -Infinity;
-        for (const item of nodes) {
+        for (const item of framed) {
           const halfW = item.kind === 'director' ? 76 : filmSize.width / 2 + 5;
           const top = item.kind === 'director' ? 76 : filmSize.height / 2;
           const bottom = item.kind === 'director' ? 76 : filmSize.height / 2 + 22;
@@ -666,6 +688,17 @@ const config = {
         const boxWidth = maxX - minX;
         const boxHeight = maxY - minY;
         const fitScale = Math.min(width / boxWidth, height / boxHeight) * 0.92;
+        if (framed !== nodes) {
+          // A short thread should not zoom in past a comfortable reading size.
+          const [minScale] = zoomBehavior.scaleExtent();
+          const scale = Math.max(minScale, Math.min(fitScale, 1.1));
+          const transform = d3.zoomIdentity
+            .translate(width / 2 - ((minX + maxX) / 2) * scale, height / 2 - ((minY + maxY) / 2) * scale)
+            .scale(scale);
+          applyTransform(transform, animate ? motion(600) : 0);
+          userMoved = true;
+          return;
+        }
         // On narrow screens the whole map needs to shrink past the usual minimum zoom; leave
         // some room to zoom out beyond the fitted frame too.
         zoomBehavior.scaleExtent([Math.min(MIN_SCALE, fitScale * 0.6), MAX_SCALE]);
@@ -707,13 +740,32 @@ const config = {
         );
       }
 
+      // Thread classes compose with selection: with a node selected, the selection decides what
+      // dims and thread films only keep their outline; with nothing selected, the thread does.
+      function applyTagClasses() {
+        const hits = new Set(activeTag ? graph.tags[activeTag] ?? [] : []);
+        const near = new Set(
+          nodes
+            .filter((item): item is FilmNode & d3.SimulationNodeDatum => item.kind === 'film' && hits.has(item.id))
+            .map((item) => `director:${item.directorSlug}`)
+        );
+        const threadDims = Boolean(activeTag) && !selected;
+        node.classed('is-tag-hit', (item) => hits.has(item.id));
+        node.classed('is-tag-near', (item) => near.has(item.id));
+        node.classed('is-tag-dim', (item) => threadDims && !hits.has(item.id) && !near.has(item.id));
+        if (!selected) link.classed('is-dim', threadDims);
+        threadLayer.classed('is-muted', Boolean(selected));
+      }
+
       function select(id: string | null, focus = false) {
         selected = id;
         if (!id) {
           node.classed('is-dim', false).classed('is-active', false).classed('is-near', false);
           link.classed('is-dim', false).classed('is-hot', false);
           relationLabel.classed('is-visible', false);
-          panel.classList.remove('is-filled');
+          applyTagClasses();
+          if (activeTag) fillTagPanel(activeTag);
+          else panel.classList.remove('is-filled');
           return;
         }
         const near = new Set<string>();
@@ -738,18 +790,48 @@ const config = {
           (item) =>
             activeLayers.has(item.type) && (idOf(item.source) === id || idOf(item.target) === id)
         );
+        applyTagClasses();
         fillPanel(id);
         if (focus) focusNode(nodes.find((item) => item.id === id));
       }
+
+      const themeSelect = document.getElementById('map-theme') as HTMLSelectElement | null;
+
+      // Follow one theme: draw its thread, frame its films and show its dossier in the panel.
+      function setTag(tag: string | null, fit = true) {
+        activeTag = tag && graph.tags[tag] ? tag : null;
+        if (themeSelect) themeSelect.value = activeTag ?? '';
+        renderThread();
+        if (activeTag) {
+          select(null);
+          if (fit) fitView(true, threadNodes());
+        } else {
+          applyTagClasses();
+          if (!selected) panel.classList.remove('is-filled');
+        }
+      }
+
+      themeSelect?.addEventListener('change', () => setTag(themeSelect.value || null));
 
       function setTags(tags: string[]) {
         const tagsEl = document.getElementById('panel-tags')!;
         tagsEl.replaceChildren();
         for (const tag of tags) {
-          const span = document.createElement('span');
-          span.className = 'tag';
-          span.textContent = tag;
-          tagsEl.appendChild(span);
+          // Tags shared by two or more films open their thread; the rest stay plain labels.
+          if (graph.tags[tag]) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'tag tag-thread-button';
+            button.textContent = tag;
+            button.title = `${config.followThread}: ${tag}`;
+            button.addEventListener('click', () => setTag(tag));
+            tagsEl.appendChild(button);
+          } else {
+            const span = document.createElement('span');
+            span.className = 'tag';
+            span.textContent = tag;
+            tagsEl.appendChild(span);
+          }
         }
       }
 
@@ -764,7 +846,7 @@ const config = {
         title: string;
         detail: string;
         href: string;
-        type: Link['type'];
+        type: RelationType;
       }) {
         const li = document.createElement('li');
         li.className = `relation-card relation-${type}`;
@@ -822,7 +904,17 @@ const config = {
         const count = document.createElement('span');
         count.className = 'relation-group-count';
         count.textContent = String(filmIds.length).padStart(2, '0');
-        summary.append(name, count);
+        const follow = document.createElement('button');
+        follow.type = 'button';
+        follow.className = 'relation-group-follow';
+        follow.textContent = config.followThread;
+        follow.addEventListener('click', (event) => {
+          // Inside <summary>: do not also toggle the group.
+          event.preventDefault();
+          event.stopPropagation();
+          setTag(tag);
+        });
+        summary.append(name, count, follow);
         const chips = document.createElement('ul');
         chips.className = 'relation-chips';
         for (const filmId of filmIds) {
@@ -847,18 +939,39 @@ const config = {
         document.getElementById('panel-conns')!.appendChild(li);
       }
 
-      function addThemesHint(tagCount: number) {
-        const li = document.createElement('li');
-        li.className = 'relation-hint';
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = (tagCount === 1 ? config.showTheme : config.showThemes).replace(
-          '{n}',
-          String(tagCount)
-        );
-        button.addEventListener('click', () => setLayer('theme', true));
-        li.appendChild(button);
-        document.getElementById('panel-conns')!.appendChild(li);
+      // The panel with nothing selected and a theme active: the tag's dossier.
+      function fillTagPanel(tag: string) {
+        const stops = threadNodes().filter((item): item is FilmNode & d3.SimulationNodeDatum => item.kind === 'film');
+        const list = document.getElementById('panel-conns')!;
+        const visual = document.getElementById('panel-visual')!;
+        const linkEl = document.getElementById('panel-link') as HTMLAnchorElement;
+        list.replaceChildren();
+        visual.style.backgroundImage = '';
+        visual.classList.add('is-director');
+        document.getElementById('panel-initial')!.textContent = tag.charAt(0).toUpperCase();
+        document.getElementById('panel-kind')!.textContent = config.themeLabel;
+        const first = stops[0]?.year;
+        const last = stops.at(-1)?.year;
+        const span = first === last ? String(first) : `${first}–${last}`;
+        document.getElementById('panel-kicker')!.textContent = `${stops.length} ${config.filmsLabel} · ${span}`;
+        document.getElementById('panel-title')!.textContent = tag;
+        document.getElementById('panel-desc')!.textContent = '';
+        setTags([]);
+        linkEl.href = config.themeHrefs[tag] ?? linkEl.href;
+        linkEl.textContent = config.seeInArchive;
+        document.getElementById('panel-relations-title')!.textContent = config.threadFilms;
+        for (const film of stops) {
+          addRelation({
+            nodeId: film.id,
+            title: film.title,
+            detail: `${film.year} · ${film.director}`,
+            href: `${config.filmsBase}${film.slug}/`,
+            type: 'theme',
+          });
+        }
+        document.getElementById('panel-relations-count')!.textContent = String(stops.length).padStart(2, '0');
+        panel.classList.add('is-filled', 'is-thread');
+        panel.scrollTo({ top: 0 });
       }
 
       function fillPanel(id: string) {
@@ -870,6 +983,7 @@ const config = {
         const relationTitle = document.getElementById('panel-relations-title')!;
         const relationCount = document.getElementById('panel-relations-count')!;
         list.replaceChildren();
+        panel.classList.remove('is-thread');
         let relationTotal = 0;
         visual.style.backgroundImage = '';
         visual.classList.toggle('is-director', current.kind === 'director');
@@ -934,17 +1048,15 @@ const config = {
             relationTotal += 1;
           }
 
-          // Then shared themes, one group per tag, only while that layer is on.
+          // Then shared themes, one group per tag; each one can be followed as a thread.
           const groups = [...new Set(current.tags)]
             .filter((tag) => graph.tags[tag])
             .map((tag) => ({ tag, filmIds: graph.tags[tag]!.filter((filmId) => filmId !== current.id) }))
             .sort((a, b) => b.filmIds.length - a.filmIds.length);
-          if (groups.length > 0 && activeLayers.has('theme')) {
+          if (groups.length > 0) {
             addHeading(config.themesGroup);
             for (const group of groups) addThemeGroup(group.tag, group.filmIds);
             relationTotal += new Set(groups.flatMap((group) => group.filmIds)).size;
-          } else if (groups.length > 0) {
-            addThemesHint(groups.length);
           }
         }
         if (current.kind === 'director') relationTotal = list.children.length;
@@ -1017,6 +1129,7 @@ const config = {
       document.getElementById('map-reset')?.addEventListener('click', () => {
         searchInput && (searchInput.value = '');
         node.classed('is-search-hit', false);
+        setTag(null, false);
         select(null);
         resetView();
       });
@@ -1070,7 +1183,11 @@ const config = {
         select(item.id, true);
       });
       svg.on('click', () => select(null));
-      document.getElementById('panel-close')!.addEventListener('click', () => select(null));
+      // Close steps back: from a node to the thread's dossier, then from the thread to nothing.
+      document.getElementById('panel-close')!.addEventListener('click', () => {
+        if (selected) select(null);
+        else setTag(null, false);
+      });
 
       const hashId = decodeURIComponent(window.location.hash.slice(1));
       const initial = nodes.find((item) => item.id === hashId) ?? nodes.find((item) => item.kind === 'director');
@@ -1106,7 +1223,12 @@ const config = {
   .layer-button.is-active { color: var(--text); background: linear-gradient(180deg, rgba(244, 208, 138, 0.08), rgba(42, 41, 36, 0.74)); }
   .layer-button.is-active b { color: var(--accent); }
   .legend-line { display: block; width: 1.5rem; height: 1px; background: var(--accent); }
-  .legend-line.theme { background: repeating-linear-gradient(90deg, var(--text-faint) 0 3px, transparent 3px 6px); }
+  .legend-line.theme { background: repeating-linear-gradient(90deg, var(--registry) 0 4px, transparent 4px 7px); }
+  .layer-picker { cursor: default; }
+  .layer-picker-copy { display: grid; gap: 0.3rem; min-width: 0; }
+  .layer-picker select { max-width: 13rem; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0.1rem 0 0.25rem; background: transparent; color: var(--text); font: inherit; letter-spacing: 0.04em; text-transform: none; cursor: pointer; }
+  .layer-picker select:focus-visible { border-color: var(--accent); outline: 0; }
+  .layer-picker select option { background: var(--bg); color: var(--text); }
   .map-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: stretch; border-left: 1px solid var(--border); }
   .map-search { display: grid; gap: 0.25rem; min-width: 0; padding: 0.65rem 0.8rem; }
   .map-search span { color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.16em; line-height: 1; text-transform: uppercase; }
@@ -1144,6 +1266,7 @@ const config = {
   .panel-desc { border-top: 1px solid var(--border); padding-top: 1rem; color: var(--text-soft); font-family: var(--font-serif); font-size: 1rem; font-style: italic; line-height: 1.6; }
   .panel-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; min-width: 0; }
   .panel-tags .tag { max-width: 100%; border-color: var(--border); color: var(--text-soft); overflow-wrap: anywhere; }
+  .panel-desc:empty, .panel-tags:empty { display: none; }
   .panel-link { width: 100%; border: 1px solid var(--accent-muted); padding: 0.7rem 0.85rem; color: var(--accent); font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; line-height: 1.35; text-align: center; text-transform: uppercase; }
   .panel-link:hover { background: var(--accent); color: var(--bg); }
   .panel-relations { margin-top: 0.5rem; border-top: 1px solid var(--border); padding-top: 1rem; }
@@ -1204,13 +1327,14 @@ const config = {
   .panel-conns .relation-chip span { color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; }
   .panel-conns .relation-chip:hover { background: rgba(244, 208, 138, 0.05); }
   .panel-conns .relation-chip:hover strong { color: var(--accent); }
-  .panel-conns .relation-hint button { width: 100%; border: 1px dashed var(--border); padding: 0.7rem 0.8rem; background: transparent; color: var(--registry); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-align: left; text-transform: uppercase; cursor: pointer; }
-  .panel-conns .relation-hint button:hover { border-color: var(--accent-muted); color: var(--accent); }
+  .panel-conns .relation-group-follow { border: 1px solid var(--border); padding: 0.25rem 0.5rem; background: transparent; color: var(--registry); font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+  .panel-conns .relation-group-follow:hover { border-color: var(--registry); background: rgba(134, 146, 125, 0.12); }
+  .panel-tags .tag-thread-button { border-style: dashed; background: transparent; line-height: inherit; cursor: pointer; }
+  .panel-tags .tag-thread-button:hover { border-color: var(--registry); color: var(--registry); }
   .panel-conns .empty-relation { border: 1px dashed var(--border); padding: 0.8rem; color: var(--text-faint); font-size: 0.76rem; font-style: italic; }
   #graph .edge { transition: opacity 0.2s ease, stroke-width 0.2s ease; }
   #graph .edge-membership { stroke: var(--accent-muted); stroke-width: 1.2; stroke-opacity: 0.52; }
   #graph .edge-idea { stroke: var(--accent-strong); stroke-width: 2; stroke-dasharray: 6 3; stroke-opacity: 0.82; }
-  #graph .edge-theme { stroke: var(--text-faint); stroke-width: 1; stroke-dasharray: 2 6; stroke-opacity: 0.32; }
   #graph .edge.is-hidden { opacity: 0; pointer-events: none; }
   #graph .edge.is-hot { stroke-opacity: 1; stroke-width: 3; }
   #graph .edge.is-dim { opacity: 0.04; }
@@ -1218,10 +1342,14 @@ const config = {
   #graph .edge-label.is-visible { opacity: 1; }
   #graph .edge-label rect { fill: rgba(8, 8, 7, 0.94); stroke: var(--border); stroke-width: 1; }
   #graph .edge-label text { fill: var(--accent); font-family: var(--font-mono); font-size: 7px; letter-spacing: 0.11em; text-anchor: middle; text-transform: uppercase; }
-  #graph .edge-label-theme text { fill: var(--registry); }
   #graph .edge-label-membership text { fill: var(--text-soft); }
   #graph .node { transition: opacity 0.2s ease; }
-  #graph .node.is-dim { opacity: 0.15; }
+  #graph .node.is-dim, #graph .node.is-tag-dim { opacity: 0.15; }
+  #graph .tag-thread { fill: none; stroke: var(--registry); stroke-width: 2; stroke-dasharray: 7 5; stroke-linecap: round; opacity: 0.95; pointer-events: none; transition: opacity 0.2s ease; }
+  #graph .tag-threads.is-muted .tag-thread { opacity: 0.45; }
+  #graph .tag-tick { fill: var(--bg); stroke: var(--registry); stroke-width: 2; pointer-events: none; }
+  #graph .node.is-tag-hit .film-card { stroke: var(--registry); stroke-width: 2.5; }
+  #graph .node.is-tag-near .director-core { stroke: var(--registry); }
   #graph .node.is-search-hit .director-halo { fill: rgba(244, 208, 138, 0.16); stroke-opacity: 1; }
   #graph .node.is-search-hit .film-card { stroke: var(--accent); stroke-width: 2.5; }
   #graph .director-halo { fill: rgba(244, 208, 138, 0.045); stroke: rgba(244, 208, 138, 0.24); stroke-dasharray: 3 5; }
