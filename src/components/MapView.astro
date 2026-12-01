@@ -1085,13 +1085,16 @@ const config = {
         expandButton.classList.toggle('is-active', expanded);
         expandButton.setAttribute('aria-expanded', String(expanded));
         expandLabel.textContent = expanded ? config.minimize : config.maximize;
+        // Re-center the selection the reader had when toggling; if they pick another node in
+        // the meantime, leave the view alone instead of jumping to it.
+        const focusId = selected;
         requestAnimationFrame(() => {
           resizeGraph();
-          if (selected) focusNode(nodes.find((item) => item.id === selected));
+          if (focusId && selected === focusId) focusNode(nodes.find((item) => item.id === focusId));
         });
         window.setTimeout(() => {
-          if (selected && workspace.classList.contains('is-expanded')) {
-            focusNode(nodes.find((item) => item.id === selected));
+          if (focusId && selected === focusId && workspace.classList.contains('is-expanded')) {
+            focusNode(nodes.find((item) => item.id === focusId));
           }
         }, 450);
       }

@@ -169,12 +169,31 @@ async function centerOf(page: Page, selector: string) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** Open the map maximized, so the whole stage is on screen for the mouse. */
-async function openExpandedMap(page: Page, path = '/map/') {
+/**
+ * Open the map maximized, with nothing selected, so the whole stage is on screen for the
+ * mouse. With a selection, maximizing re-centers it with animations that would move nodes
+ * away from the pointer; without one it only reframes the map, instantly.
+ */
+async function openPreviewMap(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await openMap(page, path);
+  await openMap(page);
+  await page.locator('#panel-close').click();
+  await expect(page.locator('#graph .node.is-active')).toHaveCount(0);
   await page.locator('#map-expand').click();
   await expect(page.locator('#map-workspace')).toHaveClass(/is-expanded/);
+  await expect.poll(() => nodesOutsideSvg(page)).toEqual([]);
+  // The stage resizes a few times while the layout settles, and each resize reframes the map.
+  const viewTransform = () => page.locator('#graph > g').first().getAttribute('transform');
+  let previous = await viewTransform();
+  await expect
+    .poll(async () => {
+      await page.waitForTimeout(250);
+      const current = await viewTransform();
+      const settled = current === previous;
+      previous = current;
+      return settled;
+    })
+    .toBe(true);
 }
 
 /** A point of the stage far from every node: the top-left corner, under the stage label. */
@@ -185,11 +204,8 @@ async function emptyCorner(page: Page) {
 
 test.describe('map preview', () => {
   test('hovering a film previews it without selecting it', async ({ page }) => {
-    await openExpandedMap(page);
-    // Clear the default selection by clicking the empty canvas.
+    await openPreviewMap(page);
     const corner = await emptyCorner(page);
-    await page.mouse.click(corner.x, corner.y);
-    await expect(page.locator('#graph .node.is-active')).toHaveCount(0);
 
     const film = await centerOf(page, '#graph .node[data-id="film:vertigo"]');
     await page.mouse.move(film.x, film.y);
@@ -206,9 +222,11 @@ test.describe('map preview', () => {
   });
 
   test('a preview never replaces the selection', async ({ page }) => {
-    await openExpandedMap(page, '/map/#film:vertigo');
-    await expect(page.locator('#panel-title')).toHaveText('Vertigo');
+    await openPreviewMap(page);
     const vertigo = page.locator('#graph .node[data-id="film:vertigo"]');
+    const start = await centerOf(page, '#graph .node[data-id="film:vertigo"]');
+    await page.mouse.click(start.x, start.y);
+    await expect(page.locator('#panel-title')).toHaveText('Vertigo');
     await expect(vertigo).toHaveClass(/is-active/);
 
     const other = page.locator('#graph .node-director').first();
@@ -226,7 +244,7 @@ test.describe('map preview', () => {
   });
 
   test('hovering a written connection shows its note', async ({ page }) => {
-    await openExpandedMap(page);
+    await openPreviewMap(page);
     const point = await page.evaluate(() => {
       const svg = document.getElementById('graph') as unknown as SVGSVGElement;
       const frame = svg.getBoundingClientRect();
@@ -252,7 +270,7 @@ test.describe('map preview', () => {
   });
 
   test('keyboard focus previews a node', async ({ page }) => {
-    await openExpandedMap(page);
+    await openPreviewMap(page);
     // Previews only follow keyboard-visible focus, not the focus a mouse click leaves behind.
     await page.locator('#graph .node[data-id="film:vertigo"]').evaluate((element) => {
       (element as SVGGElement).focus({ focusVisible: true } as FocusOptions);
