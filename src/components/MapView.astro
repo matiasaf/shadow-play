@@ -271,6 +271,7 @@ const config = {
     <div class="map-shell">
       <div class="map-stage">
         <svg id="graph" role="img" aria-label={t('map.svgLabel')}></svg>
+        <div class="map-tooltip" id="map-tooltip" hidden aria-hidden="true"></div>
         <div class="map-stage-label" aria-hidden="true">
           <span>{t('map.fieldLabel')}</span>
           <b>{String(graph.nodes.length).padStart(2, '0')}</b>
@@ -431,6 +432,12 @@ const config = {
       const container = svg.append('g');
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const motion = (ms: number) => (reduceMotion ? 0 : ms);
+      const stage = svgEl.parentElement!;
+      const tooltip = document.getElementById('map-tooltip')!;
+      // The node the tooltip points at, so it can follow pans and zooms.
+      let tooltipAnchor: Element | null = null;
+      // True while a node is dragged or the view is panned or zoomed by hand: no previews then.
+      let isGesturing = false;
       const MIN_SCALE = 0.45;
       const MAX_SCALE = 2.8;
       // Set when the reader pans or zooms; a resize then keeps their view instead of refitting.
@@ -438,9 +445,16 @@ const config = {
       const zoomBehavior = d3
         .zoom<SVGSVGElement, unknown>()
         .scaleExtent([MIN_SCALE, MAX_SCALE])
+        .on('start', (event) => {
+          if (event.sourceEvent) startGesture();
+        })
         .on('zoom', (event) => {
           if (event.sourceEvent) userMoved = true;
           container.attr('transform', event.transform.toString());
+          if (tooltipAnchor) placeTooltip(tooltipAnchor.getBoundingClientRect());
+        })
+        .on('end', () => {
+          isGesturing = false;
         });
       svg.call(zoomBehavior);
 
@@ -490,6 +504,16 @@ const config = {
         .x((item) => item.x!)
         .y((item) => item.y!)
         .curve(d3.curveCatmullRom.alpha(0.5));
+
+      // Wide invisible strokes over the written connections, so their notes can be hovered.
+      // They sit above the drawn edges and below the nodes, which keep their clicks.
+      const edgeHit = container
+        .append('g')
+        .attr('class', 'edge-hits')
+        .selectAll<SVGLineElement, Link>('line')
+        .data(links.filter((item) => item.type === 'idea'))
+        .join('line')
+        .attr('class', 'edge-hit');
 
       const node = container
         .append('g')
@@ -604,6 +628,11 @@ const config = {
           .attr('y1', (item) => (item.source as GraphNode).y!)
           .attr('x2', (item) => (item.target as GraphNode).x!)
           .attr('y2', (item) => (item.target as GraphNode).y!);
+        edgeHit
+          .attr('x1', (item) => (item.source as GraphNode).x!)
+          .attr('y1', (item) => (item.source as GraphNode).y!)
+          .attr('x2', (item) => (item.target as GraphNode).x!)
+          .attr('y2', (item) => (item.target as GraphNode).y!);
         relationLabel.attr(
           'transform',
           (item) =>
@@ -641,10 +670,12 @@ const config = {
             item.fy = item.y;
           })
           .on('drag', (event, item) => {
+            startGesture();
             item.fx = event.x;
             item.fy = event.y;
           })
           .on('end', (event, item) => {
+            isGesturing = false;
             if (!event.active) simulation.alphaTarget(0);
             item.fx = null;
             item.fy = null;
@@ -740,8 +771,13 @@ const config = {
         );
       }
 
-      // Thread classes compose with selection: with a node selected, the selection decides what
-      // dims and thread films only keep their outline; with nothing selected, the thread does.
+      // What the map highlights: the hovered or focused node or edge when there is one,
+      // otherwise the selection. Previews never touch the panel or the selection.
+      type Highlight = { node: string } | { edge: Link } | null;
+      let previewed: Highlight = null;
+
+      // Thread classes compose with the highlight: with a node selected or previewed, that node
+      // decides what dims and thread films only keep their outline; otherwise the thread does.
       function applyTagClasses() {
         const hits = new Set(activeTag ? graph.tags[activeTag] ?? [] : []);
         const near = new Set(
@@ -749,25 +785,38 @@ const config = {
             .filter((item): item is FilmNode & d3.SimulationNodeDatum => item.kind === 'film' && hits.has(item.id))
             .map((item) => `director:${item.directorSlug}`)
         );
-        const threadDims = Boolean(activeTag) && !selected;
+        const focused = Boolean(previewed ?? selected);
+        const threadDims = Boolean(activeTag) && !focused;
         node.classed('is-tag-hit', (item) => hits.has(item.id));
         node.classed('is-tag-near', (item) => near.has(item.id));
         node.classed('is-tag-dim', (item) => threadDims && !hits.has(item.id) && !near.has(item.id));
-        if (!selected) link.classed('is-dim', threadDims);
-        threadLayer.classed('is-muted', Boolean(selected));
+        if (!focused) link.classed('is-dim', threadDims);
+        threadLayer.classed('is-muted', focused);
       }
 
-      function select(id: string | null, focus = false) {
-        selected = id;
-        if (!id) {
+      function applyHighlight() {
+        const focus: Highlight = previewed ?? (selected ? { node: selected } : null);
+        if (!focus) {
           node.classed('is-dim', false).classed('is-active', false).classed('is-near', false);
           link.classed('is-dim', false).classed('is-hot', false);
           relationLabel.classed('is-visible', false);
           applyTagClasses();
-          if (activeTag) fillTagPanel(activeTag);
-          else panel.classList.remove('is-filled');
           return;
         }
+        if ('edge' in focus) {
+          const ends = new Set([idOf(focus.edge.source), idOf(focus.edge.target)]);
+          node.classed('is-active', (item) => ends.has(item.id));
+          node.classed('is-near', false);
+          node.classed('is-dim', (item) => !ends.has(item.id));
+          link.classed('is-hot', (item) => item === focus.edge);
+          link.classed('is-dim', (item) => item !== focus.edge);
+          relationLabel.classed('is-visible', (item) => item === focus.edge);
+          applyTagClasses();
+          return;
+        }
+        const id = focus.node;
+        const touches = (item: Link) =>
+          activeLayers.has(item.type) && (idOf(item.source) === id || idOf(item.target) === id);
         const near = new Set<string>();
         for (const item of relatedLinks(id)) {
           near.add(idOf(item.source) === id ? idOf(item.target) : idOf(item.source));
@@ -775,22 +824,20 @@ const config = {
         node.classed('is-active', (item) => item.id === id);
         node.classed('is-near', (item) => near.has(item.id));
         node.classed('is-dim', (item) => item.id !== id && !near.has(item.id));
-        link.classed(
-          'is-hot',
-          (item) =>
-            activeLayers.has(item.type) && (idOf(item.source) === id || idOf(item.target) === id)
-        );
-        link.classed(
-          'is-dim',
-          (item) =>
-            !activeLayers.has(item.type) || (idOf(item.source) !== id && idOf(item.target) !== id)
-        );
-        relationLabel.classed(
-          'is-visible',
-          (item) =>
-            activeLayers.has(item.type) && (idOf(item.source) === id || idOf(item.target) === id)
-        );
+        link.classed('is-hot', touches);
+        link.classed('is-dim', (item) => !touches(item));
+        relationLabel.classed('is-visible', touches);
         applyTagClasses();
+      }
+
+      function select(id: string | null, focus = false) {
+        selected = id;
+        applyHighlight();
+        if (!id) {
+          if (activeTag) fillTagPanel(activeTag);
+          else panel.classList.remove('is-filled');
+          return;
+        }
         fillPanel(id);
         if (focus) focusNode(nodes.find((item) => item.id === id));
       }
@@ -1078,7 +1125,9 @@ const config = {
         button?.classList.toggle('is-active', enabled);
         button?.setAttribute('aria-pressed', String(enabled));
         link.filter((item) => item.type === layer).classed('is-hidden', !enabled);
+        if (layer === 'idea') edgeHit.classed('is-off', !enabled);
         if (selected) select(selected);
+        else applyHighlight();
       }
 
       document.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((button) => {
@@ -1151,13 +1200,16 @@ const config = {
         expandButton.classList.toggle('is-active', expanded);
         expandButton.setAttribute('aria-expanded', String(expanded));
         expandLabel.textContent = expanded ? config.minimize : config.maximize;
+        // Re-center the selection the reader had when toggling; if they pick another node in
+        // the meantime, leave the view alone instead of jumping to it.
+        const focusId = selected;
         requestAnimationFrame(() => {
           resizeGraph();
-          if (selected) focusNode(nodes.find((item) => item.id === selected));
+          if (focusId && selected === focusId) focusNode(nodes.find((item) => item.id === focusId));
         });
         window.setTimeout(() => {
-          if (selected && workspace.classList.contains('is-expanded')) {
-            focusNode(nodes.find((item) => item.id === selected));
+          if (focusId && selected === focusId && workspace.classList.contains('is-expanded')) {
+            focusNode(nodes.find((item) => item.id === focusId));
           }
         }, 450);
       }
@@ -1171,6 +1223,139 @@ const config = {
         setExpanded(false);
         expandButton.focus();
       });
+
+      function placeTooltip(target: { left: number; top: number; right: number; bottom: number }) {
+        const frame = stage.getBoundingClientRect();
+        const tip = tooltip.getBoundingClientRect();
+        const gap = 10;
+        const centerX = (target.left + target.right) / 2 - frame.left;
+        let left = centerX - tip.width / 2;
+        let top = target.top - frame.top - tip.height - gap;
+        // Flip below the target when there is no room above it.
+        if (top < gap) top = target.bottom - frame.top + gap;
+        left = Math.max(gap, Math.min(left, frame.width - tip.width - gap));
+        top = Math.max(gap, Math.min(top, frame.height - tip.height - gap));
+        tooltip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      }
+
+      function tooltipText(className: string, text: string) {
+        const element = document.createElement(className === 'map-tooltip-title' ? 'strong' : 'span');
+        element.className = className;
+        element.textContent = text;
+        return element;
+      }
+
+      function fillTooltip(item: GraphNode) {
+        tooltip.replaceChildren();
+        tooltip.classList.toggle('is-edge', false);
+        if (item.kind === 'film') {
+          if (item.frame) {
+            const frame = document.createElement('span');
+            frame.className = 'map-tooltip-frame';
+            frame.style.backgroundImage = `url("${item.frame}")`;
+            tooltip.append(frame);
+          }
+          tooltip.append(
+            tooltipText('map-tooltip-title', item.title),
+            tooltipText('map-tooltip-meta', `${item.year} · ${item.director}`)
+          );
+          return;
+        }
+        const count = item.filmIds.length;
+        tooltip.append(
+          tooltipText('map-tooltip-kicker', `${count} ${count === 1 ? config.filmLabel : config.filmsLabel}`),
+          tooltipText('map-tooltip-title', item.title)
+        );
+        const obsessions = item.obsessions.slice(0, 2).join(' · ');
+        if (obsessions) tooltip.append(tooltipText('map-tooltip-meta', obsessions));
+      }
+
+      function showTooltip() {
+        tooltip.hidden = false;
+        requestAnimationFrame(() => tooltip.classList.add('is-visible'));
+      }
+
+      function hideTooltip() {
+        tooltipAnchor = null;
+        tooltip.classList.remove('is-visible');
+        tooltip.hidden = true;
+      }
+
+      function previewNode(item: GraphNode, element: SVGGElement) {
+        previewed = { node: item.id };
+        applyHighlight();
+        fillTooltip(item);
+        tooltipAnchor = element;
+        tooltip.hidden = false;
+        placeTooltip(element.getBoundingClientRect());
+        showTooltip();
+      }
+
+      function previewEdge(item: Link, event: PointerEvent) {
+        previewed = { edge: item };
+        applyHighlight();
+        tooltip.replaceChildren(
+          tooltipText(
+            'map-tooltip-kicker',
+            `${(item.source as GraphNode).title} ↔ ${(item.target as GraphNode).title}`
+          ),
+          tooltipText('map-tooltip-note', item.note)
+        );
+        tooltip.classList.add('is-edge');
+        tooltipAnchor = null;
+        tooltip.hidden = false;
+        const point = { left: event.clientX, right: event.clientX, top: event.clientY, bottom: event.clientY };
+        placeTooltip(point);
+        showTooltip();
+      }
+
+      function endPreview() {
+        if (!previewed && tooltip.hidden) return;
+        previewed = null;
+        hideTooltip();
+        applyHighlight();
+      }
+
+      function startGesture() {
+        if (isGesturing) return;
+        isGesturing = true;
+        endPreview();
+      }
+
+      // Previews follow a mouse or the keyboard focus; touch keeps its tap-to-select behavior.
+      node.on('pointerenter', function (event: PointerEvent, item) {
+        if (event.pointerType !== 'mouse' || isGesturing) return;
+        previewNode(item, this);
+      });
+      node.on('pointerleave', (event: PointerEvent) => {
+        if (event.pointerType !== 'mouse' || isGesturing) return;
+        endPreview();
+      });
+      node.on('focus', function (_event, item) {
+        if (!this.matches(':focus-visible')) return;
+        previewNode(item, this);
+      });
+      node.on('blur', () => endPreview());
+      // Connections are thin and get crossed on the way to everything else: only preview one
+      // once the pointer rests on it for a moment.
+      let edgeTimer = 0;
+      edgeHit.on('pointerenter', (event: PointerEvent, item) => {
+        if (event.pointerType !== 'mouse' || isGesturing) return;
+        window.clearTimeout(edgeTimer);
+        edgeTimer = window.setTimeout(() => previewEdge(item, event), 140);
+      });
+      edgeHit.on('pointermove', (event: PointerEvent, item) => {
+        if (event.pointerType !== 'mouse' || isGesturing || !previewed || !('edge' in previewed)) return;
+        if (previewed.edge !== item) return;
+        placeTooltip({ left: event.clientX, right: event.clientX, top: event.clientY, bottom: event.clientY });
+      });
+      edgeHit.on('pointerleave', (event: PointerEvent) => {
+        if (event.pointerType !== 'mouse') return;
+        window.clearTimeout(edgeTimer);
+        if (previewed && 'edge' in previewed) endPreview();
+      });
+      // A click on a connection should not clear the selection the way the empty canvas does.
+      edgeHit.on('click', (event) => event.stopPropagation());
 
       node.on('click', (event, item) => {
         event.stopPropagation();
@@ -1248,6 +1433,16 @@ const config = {
   .map-stage-label b { color: var(--text); font-family: var(--font-serif); font-size: 1.6rem; letter-spacing: 0; line-height: 1; }
   .map-hints { position: absolute; bottom: 1.2rem; left: 1.2rem; z-index: 2; display: flex; gap: 0.5rem; }
   .map-hints span { border: 1px solid var(--border); padding: 0.35rem 0.65rem; background: rgba(0, 0, 0, 0.72); color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; backdrop-filter: blur(10px); }
+  .map-tooltip { position: absolute; top: 0; left: 0; z-index: 3; display: grid; gap: 0.3rem; width: max-content; max-width: 15rem; border: 1px solid var(--border); padding: 0.55rem 0.65rem 0.6rem; background: rgba(12, 12, 10, 0.95); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55); color: var(--text); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+  .map-tooltip[hidden] { display: none; }
+  .map-tooltip.is-visible { opacity: 1; }
+  .map-tooltip.is-edge { max-width: 21rem; }
+  .map-tooltip :global(.map-tooltip-frame) { display: block; width: 100%; min-width: 12rem; aspect-ratio: 16 / 9; margin-bottom: 0.2rem; border: 1px solid var(--border); background: #111 center / cover; filter: grayscale(1) contrast(1.08); }
+  .map-tooltip :global(.map-tooltip-kicker) { color: var(--accent); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; line-height: 1.35; text-transform: uppercase; }
+  .map-tooltip :global(.map-tooltip-title) { font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.2; text-transform: uppercase; }
+  .map-tooltip :global(.map-tooltip-meta) { color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; line-height: 1.4; }
+  .map-tooltip :global(.map-tooltip-note) { color: var(--text-soft); font-family: var(--font-serif); font-size: 0.9rem; font-style: italic; line-height: 1.5; }
+  @media (prefers-reduced-motion: reduce) { .map-tooltip { transition: none; } }
   .map-zoom { position: absolute; right: 1.2rem; bottom: 1.2rem; z-index: 2; display: grid; border: 1px solid var(--border); background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(10px); }
   .map-zoom-button { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 0; padding: 0; background: transparent; color: var(--accent); cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
   .map-zoom-button + .map-zoom-button { border-top: 1px solid var(--border); }
@@ -1343,6 +1538,8 @@ const config = {
   #graph .edge-label rect { fill: rgba(8, 8, 7, 0.94); stroke: var(--border); stroke-width: 1; }
   #graph .edge-label text { fill: var(--accent); font-family: var(--font-mono); font-size: 7px; letter-spacing: 0.11em; text-anchor: middle; text-transform: uppercase; }
   #graph .edge-label-membership text { fill: var(--text-soft); }
+  #graph .edge-hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: help; }
+  #graph .edge-hit.is-off { pointer-events: none; }
   #graph .node { transition: opacity 0.2s ease; }
   #graph .node.is-dim, #graph .node.is-tag-dim { opacity: 0.15; }
   #graph .tag-thread { fill: none; stroke: var(--registry); stroke-width: 2; stroke-dasharray: 7 5; stroke-linecap: round; opacity: 0.95; pointer-events: none; transition: opacity 0.2s ease; }
