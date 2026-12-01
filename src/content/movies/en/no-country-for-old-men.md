@@ -16,6 +16,8 @@ connections:
     note: "Two Coen visions of control under violence. Tom Reagan plays every angle and, for a while, succeeds; Llewelyn Moss tries the same and is wrong from the first step. The difference is Chigurh: there's no angle that accounts for him. Miller's Crossing is about a man who bends fate; No Country is about a fate that has no bend."
   - slug: 'heat'
     note: "Both films build their architecture around the pursuit —hunter and hunted as structural mirror— but read the detective's position differently. Hanna and McCauley are near-equals, professionals who respect each other across the divide; Bell and Chigurh never share a frame. Hanna understands what he's chasing; Bell can't. The gap between the two sheriffs is the gap between a world where violence has a grammar and one where it doesn't."
+  - slug: 'there-will-be-blood'
+    note: "Same year, same West Texas light —both films were shot near Marfa at the same time. Both reduce the West to a man and a force he can't stop. Here the force is Chigurh and the man is the sheriff who can't read him; in There Will Be Blood the force lives inside the protagonist. Bell watches evil from the outside; Plainview is what he would have seen up close."
 videos:
   - platform: 'youtube'
     title: 'No Country for Old Men Explained'

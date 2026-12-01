@@ -20,6 +20,8 @@ connections:
     note: 'Dos relatos de relojería que revelan un plan reordenando el tiempo. Kubrick muestra cómo el azar rompe un mecanismo perfecto; Nolan muestra que el mecanismo solo funciona porque escondieron una vida humana adentro.'
   - slug: 'dune-part-two'
     note: 'Las dos películas miden un mito por lo que consume. Angier ahoga una copia de sí mismo en cada función para que la ilusión siga funcionando; Paul toma el Agua de Vida y vuelve como una figura que el desierto puede adorar y que Chani ya no puede alcanzar. El truco sobrevive en los dos casos. Lo que se gasta es el hombre.'
+  - slug: 'there-will-be-blood'
+    note: 'Dos estudios de la rivalidad como autodestrucción. Angier necesita a Borden como Plainview necesita a Eli Sunday: el rival es el único espejo que les confirma quiénes son, y cada victoria le cuesta al ganador lo que le quedaba de vida. Las dos terminan con un hombre solo entre los instrumentos de su obsesión —un teatro lleno de tanques, una mansión con bowling— que ganó y perdió lo mismo.'
 draft: false
 ---
 
