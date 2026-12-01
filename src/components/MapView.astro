@@ -158,6 +158,25 @@ const themeOptions = Object.entries(tagIndex)
   .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, lang));
 const themeHrefs = Object.fromEntries(themeOptions.map(({ tag }) => [tag, themeHref(tag, lang)]));
 
+// "Where to start" suggestions for a map opened without a selection.
+const citations = new Map<string, number>();
+for (const movie of movies) {
+  for (const connection of new Set(movie.data.connections.map((item) => item.slug))) {
+    if (filmIds.has(connection)) citations.set(connection, (citations.get(connection) ?? 0) + 1);
+  }
+}
+const byTitle = (a: { title: string }, b: { title: string }) => a.title.localeCompare(b.title, lang);
+const mostCited = [...filmNodes].sort(
+  (a, b) => (citations.get(b.slug) ?? 0) - (citations.get(a.slug) ?? 0) || byTitle(a, b)
+)[0];
+const largestDirector = [...directorNodes].sort((a, b) => b.filmIds.length - a.filmIds.length || byTitle(a, b))[0];
+const longestThread = themeOptions[0];
+const suggestions = [
+  mostCited && { kicker: t('map.suggestCited'), title: mostCited.title, id: mostCited.id },
+  largestDirector && { kicker: t('map.suggestDirector'), title: largestDirector.title, id: largestDirector.id },
+  longestThread && { kicker: t('map.suggestThread'), title: longestThread.tag, tag: longestThread.tag },
+].filter((item): item is { kicker: string; title: string; id?: string; tag?: string } => Boolean(item));
+
 const config = {
   filmsBase: localizePath('/films/', lang),
   directorsBase: localizePath('/directors/', lang),
@@ -180,6 +199,13 @@ const config = {
   seeInArchive: t('map.seeInArchive'),
   threadFilms: t('map.threadFilms'),
   themeHrefs,
+  memoryFile: t('map.memoryFile'),
+  selectNode: t('map.selectNode'),
+  startTitle: t('map.startTitle'),
+  placeholderDesc: t('map.placeholderDesc'),
+  copyLink: t('map.copyLink'),
+  copied: t('map.copied'),
+  suggestions,
 };
 ---
 
@@ -292,14 +318,17 @@ const config = {
         </div>
       </div>
 
-      <aside class="map-panel" id="panel" aria-live="polite">
+      <aside class="map-panel is-intro" id="panel" aria-live="polite">
         <div class="panel-head">
           <span id="panel-kind">{t('map.memoryFile')}</span>
-          <button class="panel-close" id="panel-close" aria-label={t('map.close')}>×</button>
+          <div class="panel-actions">
+            <button class="panel-copy" id="panel-copy" type="button" hidden>{t('map.copyLink')}</button>
+            <button class="panel-close" id="panel-close" aria-label={t('map.close')}>×</button>
+          </div>
         </div>
         <div class="panel-visual" id="panel-visual"><span id="panel-initial">S</span></div>
         <p class="panel-kicker" id="panel-kicker">{t('map.selectNode')}</p>
-        <h2 id="panel-title">{t('brand')}</h2>
+        <h2 id="panel-title">{t('map.startTitle')}</h2>
         <p class="panel-desc" id="panel-desc">{t('map.placeholderDesc')}</p>
         <div class="panel-tags" id="panel-tags"></div>
         <a class="panel-link" id="panel-link" href={localizePath('/', lang)}>{t('map.seeStudy')}</a>
@@ -388,6 +417,13 @@ const config = {
         seeInArchive: string;
         threadFilms: string;
         themeHrefs: Record<string, string>;
+        memoryFile: string;
+        selectNode: string;
+        startTitle: string;
+        placeholderDesc: string;
+        copyLink: string;
+        copied: string;
+        suggestions: { kicker: string; title: string; id?: string; tag?: string }[];
       };
       const svgEl = document.getElementById('graph') as unknown as SVGSVGElement;
       const panel = document.getElementById('panel')!;
@@ -765,7 +801,8 @@ const config = {
           relationLabel.classed('is-visible', false);
           applyTagClasses();
           if (activeTag) fillTagPanel(activeTag);
-          else panel.classList.remove('is-filled');
+          else showIntro();
+          writeState();
           return;
         }
         const near = new Set<string>();
@@ -792,22 +829,25 @@ const config = {
         );
         applyTagClasses();
         fillPanel(id);
+        writeState();
         if (focus) focusNode(nodes.find((item) => item.id === id));
       }
 
       const themeSelect = document.getElementById('map-theme') as HTMLSelectElement | null;
 
       // Follow one theme: draw its thread, frame its films and show its dossier in the panel.
-      function setTag(tag: string | null, fit = true) {
+      // `fit`: animate to the thread (true), jump to it ('instant', on load) or keep the view.
+      function setTag(tag: string | null, fit: boolean | 'instant' = true) {
         activeTag = tag && graph.tags[tag] ? tag : null;
         if (themeSelect) themeSelect.value = activeTag ?? '';
         renderThread();
         if (activeTag) {
           select(null);
-          if (fit) fitView(true, threadNodes());
+          if (fit) fitView(fit === true, threadNodes());
         } else {
           applyTagClasses();
-          if (!selected) panel.classList.remove('is-filled');
+          if (!selected) showIntro();
+          writeState();
         }
       }
 
@@ -970,8 +1010,44 @@ const config = {
           });
         }
         document.getElementById('panel-relations-count')!.textContent = String(stops.length).padStart(2, '0');
+        panel.classList.remove('is-intro');
         panel.classList.add('is-filled', 'is-thread');
         panel.scrollTo({ top: 0 });
+      }
+
+      // Nothing selected and no thread: a short "where to start" instead of an arbitrary pick.
+      // It does not count as filled, so the expanded mobile sheet stays closed.
+      function showIntro() {
+        const list = document.getElementById('panel-conns')!;
+        const visual = document.getElementById('panel-visual')!;
+        list.replaceChildren();
+        visual.style.backgroundImage = '';
+        visual.classList.add('is-director');
+        document.getElementById('panel-initial')!.textContent = 'S';
+        document.getElementById('panel-kind')!.textContent = config.memoryFile;
+        document.getElementById('panel-kicker')!.textContent = config.selectNode;
+        document.getElementById('panel-title')!.textContent = config.startTitle;
+        document.getElementById('panel-desc')!.textContent = config.placeholderDesc;
+        setTags([]);
+        for (const suggestion of config.suggestions) {
+          const li = document.createElement('li');
+          li.className = 'relation-suggestion';
+          const button = document.createElement('button');
+          button.type = 'button';
+          const kicker = document.createElement('span');
+          kicker.textContent = suggestion.kicker;
+          const title = document.createElement('strong');
+          title.textContent = suggestion.title;
+          button.append(kicker, title);
+          button.addEventListener('click', () => {
+            if (suggestion.tag) setTag(suggestion.tag);
+            else if (suggestion.id) select(suggestion.id, true);
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+        }
+        panel.classList.remove('is-filled', 'is-thread');
+        panel.classList.add('is-intro');
       }
 
       function fillPanel(id: string) {
@@ -983,7 +1059,7 @@ const config = {
         const relationTitle = document.getElementById('panel-relations-title')!;
         const relationCount = document.getElementById('panel-relations-count')!;
         list.replaceChildren();
-        panel.classList.remove('is-thread');
+        panel.classList.remove('is-thread', 'is-intro');
         let relationTotal = 0;
         visual.style.backgroundImage = '';
         visual.classList.toggle('is-director', current.kind === 'director');
@@ -1079,6 +1155,39 @@ const config = {
         button?.setAttribute('aria-pressed', String(enabled));
         link.filter((item) => item.type === layer).classed('is-hidden', !enabled);
         if (selected) select(selected);
+        writeState();
+      }
+
+      // The map's state lives in the URL so it survives a reload and can be shared:
+      // the selection in the hash (#film:<slug> / #director:<slug>, the format the director
+      // page links to), and only non-default options in the query (?ideas=0, ?tag=<tag>).
+      // Other params are kept, so later options (?view=, ?mode=) can join the same pair.
+      let applyingState = false;
+      function writeState() {
+        if (applyingState) return;
+        const params = new URLSearchParams(location.search);
+        params.delete('ideas');
+        params.delete('tag');
+        if (!activeLayers.has('idea')) params.set('ideas', '0');
+        if (activeTag) params.set('tag', activeTag);
+        const query = params.toString();
+        const hash = selected ? `#${selected}` : '';
+        const next = `${location.pathname}${query ? `?${query}` : ''}${hash}`;
+        // replaceState, never `location.hash =`: no history entry per click and no scroll jump.
+        if (next !== `${location.pathname}${location.search}${location.hash}`) history.replaceState(null, '', next);
+      }
+
+      function readState(onLoad = false) {
+        const params = new URLSearchParams(location.search);
+        const hashId = decodeURIComponent(location.hash.slice(1));
+        const target = nodes.find((item) => item.id === hashId);
+        const tag = params.get('tag');
+        applyingState = true;
+        setLayer('idea', params.get('ideas') !== '0');
+        setTag(tag, target ? false : onLoad ? 'instant' : true);
+        select(target?.id ?? null, Boolean(target) && !onLoad);
+        applyingState = false;
+        writeState();
       }
 
       document.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((button) => {
@@ -1189,10 +1298,28 @@ const config = {
         else setTag(null, false);
       });
 
-      const hashId = decodeURIComponent(window.location.hash.slice(1));
-      const initial = nodes.find((item) => item.id === hashId) ?? nodes.find((item) => item.kind === 'director');
+      const copyButton = document.getElementById('panel-copy') as HTMLButtonElement | null;
+      if (copyButton && navigator.clipboard) {
+        copyButton.hidden = false;
+        let restore = 0;
+        copyButton.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(location.href);
+          } catch {
+            return;
+          }
+          copyButton.textContent = config.copied;
+          window.clearTimeout(restore);
+          restore = window.setTimeout(() => (copyButton.textContent = config.copyLink), 1500);
+        });
+      }
+
       fitView(false);
-      if (initial) select(initial.id);
+      readState(true);
+      window.addEventListener('hashchange', () => readState());
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) readState();
+      });
 
       const resizeObserver = new ResizeObserver(resizeGraph);
       resizeObserver.observe(svgEl);
@@ -1257,6 +1384,11 @@ const config = {
   .panel-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 0.9rem; color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; }
   .panel-close { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--border); border-radius: 50%; background: transparent; color: var(--text-faint); font-size: 1.1rem; line-height: 1; cursor: pointer; transition: border-color 0.2s ease, color 0.2s ease; }
   .panel-close:hover { border-color: var(--accent-muted); color: var(--accent); }
+  .panel-actions { display: flex; align-items: center; gap: 0.5rem; }
+  .panel-copy { height: 2rem; border: 1px solid var(--border); border-radius: 999px; padding: 0 0.75rem; background: transparent; color: var(--text-faint); font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: border-color 0.2s ease, color 0.2s ease; }
+  .panel-copy:hover { border-color: var(--accent-muted); color: var(--accent); }
+  .map-panel.is-intro .panel-link, .map-panel.is-intro .panel-relations-head, .map-panel.is-intro .panel-copy, .map-panel.is-intro .panel-close { visibility: hidden; }
+  .map-panel.is-intro .panel-link, .map-panel.is-intro .panel-relations-head { display: none; }
   .panel-visual { display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px solid var(--border); background: radial-gradient(circle, rgba(255, 255, 255, 0.13), transparent 56%), #111 center / cover; color: var(--accent); font-family: var(--font-serif); font-size: 4rem; filter: grayscale(1) contrast(1.08); overflow: hidden; }
   .panel-visual::after { content: ''; grid-area: 1 / 1; width: 100%; height: 100%; background: linear-gradient(180deg, transparent 58%, rgba(0, 0, 0, 0.58)), repeating-linear-gradient(0deg, transparent 0 10px, rgba(0, 0, 0, 0.28) 10px 11px); pointer-events: none; }
   .panel-visual span { grid-area: 1 / 1; position: relative; z-index: 1; }
@@ -1331,6 +1463,10 @@ const config = {
   .panel-conns .relation-group-follow:hover { border-color: var(--registry); background: rgba(134, 146, 125, 0.12); }
   .panel-tags .tag-thread-button { border-style: dashed; background: transparent; line-height: inherit; cursor: pointer; }
   .panel-tags .tag-thread-button:hover { border-color: var(--registry); color: var(--registry); }
+  .panel-conns .relation-suggestion button { display: grid; gap: 0.35rem; width: 100%; border: 1px solid var(--border); padding: 0.8rem 0.9rem; background: rgba(255, 255, 255, 0.018); color: var(--text); text-align: left; cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease; }
+  .panel-conns .relation-suggestion button:hover { border-color: var(--accent-muted); background: rgba(244, 208, 138, 0.04); }
+  .panel-conns .relation-suggestion span { color: var(--accent); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; }
+  .panel-conns .relation-suggestion strong { font-family: var(--font-serif); font-size: 1.1rem; line-height: 1.25; }
   .panel-conns .empty-relation { border: 1px dashed var(--border); padding: 0.8rem; color: var(--text-faint); font-size: 0.76rem; font-style: italic; }
   #graph .edge { transition: opacity 0.2s ease, stroke-width 0.2s ease; }
   #graph .edge-membership { stroke: var(--accent-muted); stroke-width: 1.2; stroke-opacity: 0.52; }

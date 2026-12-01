@@ -208,3 +208,68 @@ test.describe('map theme threads', () => {
     await expect(page.locator('#graph .tag-thread')).toHaveAttribute('d', /^M.+/);
   });
 });
+
+test.describe('map state in the URL', () => {
+  test('opens on "Where to start" and a suggestion selects a film', async ({ page }) => {
+    await openMap(page);
+    await expect(page.locator('#graph .node.is-active')).toHaveCount(0);
+    await expect(page.locator('#panel-title')).toHaveText('Where to start');
+    const suggestions = page.locator('#panel-conns .relation-suggestion button');
+    expect(await suggestions.count()).toBeGreaterThanOrEqual(2);
+
+    await suggestions.first().click();
+    await expect(page.locator('#graph .node.is-active')).toHaveCount(1);
+    await expect(page).toHaveURL(/#film:[a-z0-9-]+$/);
+  });
+
+  test('a selection survives a reload', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openMap(page);
+    const film = page.locator('#graph .node-film[data-id="film:vertigo"]');
+    await film.scrollIntoViewIfNeeded();
+    await film.click();
+    await expect(page).toHaveURL(/#film:vertigo$/);
+
+    await page.reload();
+    await expect(page.locator('#map-workspace')).toHaveAttribute('data-map-ready', 'true');
+    await expect(film).toHaveClass(/is-active/);
+    await expect(page.locator('#panel-title')).toHaveText('Vertigo');
+  });
+
+  test('turning ideas off is kept as ?ideas=0', async ({ page }) => {
+    await openMap(page);
+    await page.locator('[data-layer="idea"]').click();
+    await expect(page).toHaveURL(/[?&]ideas=0/);
+
+    await page.reload();
+    await expect(page.locator('#map-workspace')).toHaveAttribute('data-map-ready', 'true');
+    await expect(page.locator('[data-layer="idea"]')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('a theme thread is kept as ?tag=', async ({ page }) => {
+    await openMap(page);
+    const tag = (await page.locator('#map-theme option:not([value=""])').first().getAttribute('value'))!;
+    await page.locator('#map-theme').selectOption(tag);
+    await expect(page).toHaveURL(new RegExp(`[?&]tag=${encodeURIComponent(tag).replace(/%20/g, '(\\+|%20)')}`));
+
+    await page.reload();
+    await expect(page.locator('#map-workspace')).toHaveAttribute('data-map-ready', 'true');
+    await expect(page.locator('#map-theme')).toHaveValue(tag);
+    await expect(page.locator('#graph .tag-thread')).toBeVisible();
+    await expect(page.locator('#panel-title')).toHaveText(tag);
+  });
+
+  test('closing the panel clears the hash and shows the intro again', async ({ page }) => {
+    await openMap(page, '/map/#film:vertigo');
+    await expect(page.locator('#panel-title')).toHaveText('Vertigo');
+    await page.locator('#panel-close').click();
+    await expect(page.locator('#panel-title')).toHaveText('Where to start');
+    expect(new URL(page.url()).hash).toBe('');
+  });
+
+  test('the intro is in Spanish on /es/map/', async ({ page }) => {
+    await openMap(page, '/es/map/');
+    await expect(page.locator('#panel-title')).toHaveText('Por dónde empezar');
+    await expect(page.locator('#panel-conns .relation-suggestion span').first()).toHaveText('La más citada');
+  });
+});
