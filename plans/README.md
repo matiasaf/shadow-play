@@ -40,6 +40,38 @@ Notes:
 - **Not planned this round**: map touch behavior on phones (005 Step 5 only investigates
   it), automated axe checks (new dependency), full-text search of essays.
 
+## Map batch (2026-12-01)
+
+Planned against commit `fdbeea6` after a review of `src/components/MapView.astro` and the
+graph data (58 nodes; 133 declared connections → 100 pairs, 33 mutual; 228 pairwise theme
+links). Each plan ships as its own PR through `.agents/skills/ship-pr/SKILL.md`, with a demo GIF.
+
+| Plan | Title | Priority | Effort | Depends on | Status |
+|------|-------|----------|--------|------------|--------|
+| 012 | Stable map layout (build-time), fit-to-view and zoom controls | P1 | M | — | TODO |
+| 013 | The panel follows the active layers; themes grouped by tag | P1 | S–M | 012 (soft) | TODO |
+| 014 | Hover/focus preview: neighborhood, tooltip, edge notes | P2 | M | 013 (soft) | TODO |
+| 015 | Replace the "all shared themes" layer with per-tag threads | P2 | M | 013 (hard) | TODO |
+| 016 | Map state in the URL and a "where to start" entry state | P2 | M | 015 (soft) | TODO |
+| 017 | Keep direction and both notes of written connections (backlinks) | P2 | M | 013, 014 (soft) | TODO |
+| 018 | Usable on phones: scroll-friendly touch, peek bar | P2 | M | 012 (soft) | TODO |
+| 019 | Accessible list view of the map (+ SVG semantics fix) | P2 | M | 016, 017 (soft) | TODO |
+| 020 | Size film nodes by how often they are cited | P3 | S | 012, 017 (hard) | TODO |
+| 021 | Chronological mode (timeline layout + year axis) | P3 | M–L | 012 (hard), 016 (soft) | TODO |
+
+Notes:
+
+- **Every plan edits `MapView.astro`**: run them sequentially in number order; each one
+  starts from the previous merge. Do not parallelize in worktrees.
+- **012 first**: it moves the force simulation to build time, which 020 and 021 extend.
+- **015 changes an `AGENTS.md` invariant** (theme links become per-tag threads), and so does
+  017 (idea links keep direction and both notes).
+- **Data findings, not bugs to fix in content**: today the map drops one note of each of the
+  33 mutual pairs (017 fixes it in the map). `/map/` and `/es/map/` differ only because of
+  translated tags (012 makes the layout language-neutral).
+- **Not planned**: roving-tabindex keyboard navigation inside the SVG (019 gives a list
+  alternative instead), path-finding between two films, zoom/pan in the URL.
+
 ## Dependency notes
 
 - **002 después de 001**: el workflow corre `npm run check:content`; si 001 no está,
