@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { useTranslations, localizePath, type Lang } from '../i18n/ui';
 import { getMovies, slugOf } from '../lib/movies';
 import { directorSlug, getDirectors, obsessionsOf } from '../lib/directors';
+import { forceCollide, forceCenter, forceLink, forceManyBody, forceSimulation, type SimulationNodeDatum } from 'd3';
 
 interface Props {
   lang: Lang;
@@ -83,9 +84,73 @@ const membershipLinks = directors.flatMap((director) =>
   }))
 );
 
+// The layout is computed here, at build time, so the map looks the same on every screen
+// and in both languages. Only language-neutral links (director membership and written
+// connections, keyed by slug) shape it; theme links come from translated tags and are drawn
+// but do not pull. Nodes are sorted by id and start from a position hashed from their id, so
+// adding a film nudges its neighbours instead of reshuffling everything.
+const LAYOUT = { width: 1600, height: 1100 };
+
+const hashId = (value: string) => {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash;
+};
+
+type LayoutNode = SimulationNodeDatum & { id: string; kind: 'film' | 'director' };
+type LayoutLink = { source: string; target: string; type: 'membership' | 'idea' | 'theme' };
+
+function computeLayout(
+  graphNodes: { id: string; kind: 'film' | 'director' }[],
+  graphLinks: LayoutLink[],
+  canvas: { width: number; height: number }
+) {
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const spread = Math.min(canvas.width, canvas.height) * 0.42;
+  const layoutNodes: LayoutNode[] = graphNodes
+    .map(({ id, kind }) => {
+      const hash = hashId(id);
+      const angle = ((hash % 3600) / 3600) * Math.PI * 2;
+      const radius = 60 + (((hash >>> 12) % 1000) / 1000) * spread;
+      return { id, kind, x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) };
+    })
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const layoutLinks = graphLinks
+    .filter((link) => link.type !== 'theme')
+    .map(({ source, target, type }) => ({ source, target, type }))
+    .sort((a, b) => {
+      const ka = `${a.source}>${a.target}`;
+      const kb = `${b.source}>${b.target}`;
+      return ka < kb ? -1 : ka > kb ? 1 : 0;
+    });
+
+  forceSimulation<LayoutNode>(layoutNodes)
+    .force(
+      'link',
+      forceLink<LayoutNode, (typeof layoutLinks)[number]>(layoutLinks)
+        .id((item) => item.id)
+        .distance((item) => (item.type === 'membership' ? 145 : 250))
+        .strength((item) => (item.type === 'membership' ? 0.92 : 0.14))
+    )
+    .force('charge', forceManyBody<LayoutNode>().strength((item) => (item.kind === 'director' ? -1150 : -360)))
+    .force('center', forceCenter(cx, cy))
+    .force('collide', forceCollide<LayoutNode>().radius((item) => (item.kind === 'director' ? 94 : 74)))
+    .stop()
+    .tick(400);
+
+  return new Map(layoutNodes.map((item) => [item.id, { x: Math.round(item.x!), y: Math.round(item.y!) }]));
+}
+
+const allNodes = [...directorNodes, ...filmNodes];
+const allLinks = [...membershipLinks, ...relationLinks.values()];
+const positions = computeLayout(allNodes, allLinks, LAYOUT);
 const graph = {
-  nodes: [...directorNodes, ...filmNodes],
-  links: [...membershipLinks, ...relationLinks.values()],
+  nodes: allNodes.map((item) => ({ ...item, ...positions.get(item.id)! })),
+  links: allLinks,
 };
 const ideaCount = [...relationLinks.values()].filter((link) => link.type === 'idea').length;
 const themeCount = [...relationLinks.values()].filter((link) => link.type === 'theme').length;
@@ -197,6 +262,17 @@ const config = {
           <span>{t('map.drag')}</span>
           <span>{t('map.zoom')}</span>
         </div>
+        <div class="map-zoom" role="group" aria-label={t('map.zoomControls')}>
+          <button type="button" class="map-zoom-button" id="map-zoom-in" aria-label={t('map.zoomIn')} title={t('map.zoomIn')}>
+            <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" /></svg>
+          </button>
+          <button type="button" class="map-zoom-button" id="map-zoom-out" aria-label={t('map.zoomOut')} title={t('map.zoomOut')}>
+            <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h12" /></svg>
+          </button>
+          <button type="button" class="map-zoom-button" id="map-fit" aria-label={t('map.fit')} title={t('map.fit')}>
+            <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4M7.5 7.5h5v5h-5z" /></svg>
+          </button>
+        </div>
       </div>
 
       <aside class="map-panel" id="panel" aria-live="polite">
@@ -256,7 +332,7 @@ const config = {
       fx?: number | null;
       fy?: number | null;
     };
-    type GraphNode = FilmNode | DirectorNode;
+    type GraphNode = (FilmNode | DirectorNode) & d3.SimulationNodeDatum;
     type Link = {
       source: string | GraphNode;
       target: string | GraphNode;
@@ -325,13 +401,28 @@ const config = {
       let height = svgEl.clientHeight || Math.max(650, Math.round(width * 0.68));
       const svg = d3.select(svgEl).attr('viewBox', `0 0 ${width} ${height}`);
       const container = svg.append('g');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const motion = (ms: number) => (reduceMotion ? 0 : ms);
+      const MIN_SCALE = 0.45;
+      const MAX_SCALE = 2.8;
+      // Set when the reader pans or zooms; a resize then keeps their view instead of refitting.
+      let userMoved = false;
       const zoomBehavior = d3
         .zoom<SVGSVGElement, unknown>()
-        .scaleExtent([0.45, 2.8])
-        .on('zoom', (event) => container.attr('transform', event.transform.toString()));
-      svg.call(
-        zoomBehavior
-      );
+        .scaleExtent([MIN_SCALE, MAX_SCALE])
+        .on('zoom', (event) => {
+          if (event.sourceEvent) userMoved = true;
+          container.attr('transform', event.transform.toString());
+        });
+      svg.call(zoomBehavior);
+
+      // Positions come precomputed from the build; remember them so "reset" can restore them.
+      const nodeById = new Map(nodes.map((item) => [item.id, item]));
+      const home = new Map(nodes.map((item) => [item.id, { x: item.x!, y: item.y! }]));
+      for (const item of links) {
+        item.source = nodeById.get(idOf(item.source))!;
+        item.target = nodeById.get(idOf(item.target))!;
+      }
 
       const link = container
         .append('g')
@@ -375,6 +466,7 @@ const config = {
         .data(nodes)
         .join('g')
         .attr('class', (item) => `node node-${item.kind}`)
+        .attr('data-id', (item) => item.id)
         .attr('role', 'button')
         .attr('tabindex', 0)
         .attr('aria-label', (item) => item.title)
@@ -452,40 +544,47 @@ const config = {
         .attr('y', filmSize.height / 2 + 16)
         .text((item) => String((item as FilmNode).year));
 
+      // Theme links come from translated tags, so they are drawn but never pull: the layout
+      // stays identical to the one computed at build time, in either language.
+      const layoutLinks = links.filter((item) => item.type !== 'theme');
+      const render = () => {
+        link
+          .attr('x1', (item) => (item.source as GraphNode).x!)
+          .attr('y1', (item) => (item.source as GraphNode).y!)
+          .attr('x2', (item) => (item.target as GraphNode).x!)
+          .attr('y2', (item) => (item.target as GraphNode).y!);
+        relationLabel.attr(
+          'transform',
+          (item) =>
+            `translate(${((item.source as GraphNode).x! + (item.target as GraphNode).x!) / 2},${
+              ((item.source as GraphNode).y! + (item.target as GraphNode).y!) / 2
+            })`
+        );
+        node.attr('transform', (item) => `translate(${item.x},${item.y})`);
+      };
+      // The simulation only runs while a node is dragged; the first paint is the final layout.
       const simulation = d3
         .forceSimulation<GraphNode>(nodes)
         .force(
           'link',
           d3
-            .forceLink<GraphNode, Link>(links)
+            .forceLink<GraphNode, Link>(layoutLinks)
             .id((item) => item.id)
-            .distance((item) => (item.type === 'membership' ? 145 : item.type === 'idea' ? 250 : 300))
-            .strength((item) => (item.type === 'membership' ? 0.92 : item.type === 'idea' ? 0.14 : 0.025))
+            .distance((item) => (item.type === 'membership' ? 145 : 250))
+            .strength((item) => (item.type === 'membership' ? 0.92 : 0.14))
         )
-        .force('charge', d3.forceManyBody().strength((item) => (item.kind === 'director' ? -1150 : -360)))
-        .force('center', d3.forceCenter(width / 2, height / 2))
+        .force('charge', d3.forceManyBody<GraphNode>().strength((item) => (item.kind === 'director' ? -1150 : -360)))
         .force('collide', d3.forceCollide<GraphNode>().radius((item) => (item.kind === 'director' ? 94 : 74)))
-        .on('tick', () => {
-          link
-            .attr('x1', (item) => (item.source as GraphNode).x!)
-            .attr('y1', (item) => (item.source as GraphNode).y!)
-            .attr('x2', (item) => (item.target as GraphNode).x!)
-            .attr('y2', (item) => (item.target as GraphNode).y!);
-          relationLabel.attr(
-            'transform',
-            (item) =>
-              `translate(${((item.source as GraphNode).x! + (item.target as GraphNode).x!) / 2},${
-                ((item.source as GraphNode).y! + (item.target as GraphNode).y!) / 2
-              })`
-          );
-          node.attr('transform', (item) => `translate(${item.x},${item.y})`);
-        });
+        .on('tick', render)
+        .stop()
+        .alpha(0);
+      render();
 
       node.call(
         d3
           .drag<SVGGElement, GraphNode>()
           .on('start', (event, item) => {
-            if (!event.active) simulation.alphaTarget(0.25).restart();
+            if (!event.active) simulation.alphaTarget(0.1).restart();
             item.fx = item.x;
             item.fy = item.y;
           })
@@ -503,19 +602,71 @@ const config = {
       const activeLayers = new Set(['membership', 'idea']);
       let selected: string | null = null;
 
+      function applyTransform(transform: d3.ZoomTransform, duration: number) {
+        if (duration > 0) svg.transition().duration(duration).call(zoomBehavior.transform, transform);
+        else svg.call(zoomBehavior.transform, transform);
+      }
+
       function focusNode(item: GraphNode | undefined) {
         if (!item || typeof item.x !== 'number' || typeof item.y !== 'number') return;
         const scale = width < 620 ? 0.72 : 0.92;
         const transform = d3.zoomIdentity
           .translate(width / 2 - item.x * scale, height / 2 - item.y * scale)
           .scale(scale);
-        svg.transition().duration(500).call(zoomBehavior.transform, transform);
+        applyTransform(transform, motion(500));
+      }
+
+      // Frame every node (director halos, film cards and their year labels) in the stage.
+      function fitView(animate: boolean) {
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const item of nodes) {
+          const halfW = item.kind === 'director' ? 76 : filmSize.width / 2 + 5;
+          const top = item.kind === 'director' ? 76 : filmSize.height / 2;
+          const bottom = item.kind === 'director' ? 76 : filmSize.height / 2 + 22;
+          minX = Math.min(minX, item.x! - halfW);
+          maxX = Math.max(maxX, item.x! + halfW);
+          minY = Math.min(minY, item.y! - top);
+          maxY = Math.max(maxY, item.y! + bottom);
+        }
+        const boxWidth = maxX - minX;
+        const boxHeight = maxY - minY;
+        const fitScale = Math.min(width / boxWidth, height / boxHeight) * 0.92;
+        // On narrow screens the whole map needs to shrink past the usual minimum zoom; leave
+        // some room to zoom out beyond the fitted frame too.
+        zoomBehavior.scaleExtent([Math.min(MIN_SCALE, fitScale * 0.6), MAX_SCALE]);
+        const scale = Math.min(fitScale, MAX_SCALE);
+        const transform = d3.zoomIdentity
+          .translate(width / 2 - ((minX + maxX) / 2) * scale, height / 2 - ((minY + maxY) / 2) * scale)
+          .scale(scale);
+        applyTransform(transform, animate ? motion(500) : 0);
+        userMoved = false;
       }
 
       function resetView() {
-        svg.transition().duration(500).call(zoomBehavior.transform, d3.zoomIdentity);
-        simulation.alpha(0.18).restart();
+        simulation.stop().alphaTarget(0).alpha(0);
+        for (const item of nodes) {
+          const position = home.get(item.id)!;
+          item.x = position.x;
+          item.y = position.y;
+          item.vx = 0;
+          item.vy = 0;
+          item.fx = null;
+          item.fy = null;
+        }
+        render();
+        fitView(true);
       }
+
+      const zoomBy = (factor: number) => {
+        userMoved = true;
+        svg.transition().duration(motion(250)).call(zoomBehavior.scaleBy, factor);
+      };
+      document.getElementById('map-zoom-in')?.addEventListener('click', () => zoomBy(1.3));
+      document.getElementById('map-zoom-out')?.addEventListener('click', () => zoomBy(1 / 1.3));
+      document.getElementById('map-fit')?.addEventListener('click', () => fitView(true));
 
       function relatedLinks(id: string) {
         return links.filter(
@@ -767,8 +918,8 @@ const config = {
         width = nextWidth;
         height = nextHeight;
         svg.attr('viewBox', `0 0 ${width} ${height}`);
-        simulation.force('center', d3.forceCenter(width / 2, height / 2));
-        simulation.alpha(0.2).restart();
+        // Never reheat the layout on resize: only reframe it, unless the reader moved the view.
+        if (!userMoved) fitView(false);
       }
 
       function setExpanded(expanded: boolean) {
@@ -813,6 +964,7 @@ const config = {
 
       const hashId = decodeURIComponent(window.location.hash.slice(1));
       const initial = nodes.find((item) => item.id === hashId) ?? nodes.find((item) => item.kind === 'director');
+      fitView(false);
       if (initial) select(initial.id);
 
       const resizeObserver = new ResizeObserver(resizeGraph);
@@ -864,6 +1016,11 @@ const config = {
   .map-stage-label b { color: var(--text); font-family: var(--font-serif); font-size: 1.6rem; letter-spacing: 0; line-height: 1; }
   .map-hints { position: absolute; bottom: 1.2rem; left: 1.2rem; z-index: 2; display: flex; gap: 0.5rem; }
   .map-hints span { border: 1px solid var(--border); padding: 0.35rem 0.65rem; background: rgba(0, 0, 0, 0.72); color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; backdrop-filter: blur(10px); }
+  .map-zoom { position: absolute; right: 1.2rem; bottom: 1.2rem; z-index: 2; display: grid; border: 1px solid var(--border); background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(10px); }
+  .map-zoom-button { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 0; padding: 0; background: transparent; color: var(--accent); cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
+  .map-zoom-button + .map-zoom-button { border-top: 1px solid var(--border); }
+  .map-zoom-button svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-linecap: square; stroke-width: 1.4; }
+  .map-zoom-button:hover { background: var(--accent); color: var(--bg); }
   .map-panel { display: flex; flex-direction: column; gap: 1.1rem; min-height: 100%; border-left: 1px solid var(--border); padding: 1.4rem; background: linear-gradient(180deg, rgba(21, 20, 17, 0.96), rgba(8, 8, 7, 0.98)); overflow-y: auto; scrollbar-color: var(--accent-muted) var(--bg); scrollbar-width: thin; }
   .panel-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 0.9rem; color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; }
   .panel-close { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--border); border-radius: 50%; background: transparent; color: var(--text-faint); font-size: 1.1rem; line-height: 1; cursor: pointer; transition: border-color 0.2s ease, color 0.2s ease; }
