@@ -148,9 +148,29 @@ function computeLayout(
 const allNodes = [...directorNodes, ...filmNodes];
 const allLinks = [...membershipLinks, ...relationLinks.values()];
 const positions = computeLayout(allNodes, allLinks, LAYOUT);
+// Tags shared by two or more films, each with its films in chronological order. The panel
+// groups a film's theme relations by these tags instead of listing every pair.
+const filmsByTag = new Map<string, typeof filmNodes>();
+for (const film of filmNodes) {
+  for (const tag of new Set(film.tags)) {
+    filmsByTag.set(tag, [...(filmsByTag.get(tag) ?? []), film]);
+  }
+}
+const tagIndex: Record<string, string[]> = Object.fromEntries(
+  [...filmsByTag]
+    .filter(([, films]) => films.length >= 2)
+    .map(([tag, films]) => [
+      tag,
+      films
+        .sort((a, b) => a.year - b.year || a.title.localeCompare(b.title, lang))
+        .map((film) => film.id),
+    ])
+);
+
 const graph = {
   nodes: allNodes.map((item) => ({ ...item, ...positions.get(item.id)! })),
   links: allLinks,
+  tags: tagIndex,
 };
 const ideaCount = [...relationLinks.values()].filter((link) => link.type === 'idea').length;
 const themeCount = [...relationLinks.values()].filter((link) => link.type === 'theme').length;
@@ -171,6 +191,10 @@ const config = {
   openReference: t('map.openReference'),
   maximize: t('map.maximize'),
   minimize: t('map.minimize'),
+  ideasGroup: t('map.ideas'),
+  themesGroup: t('map.themes'),
+  showTheme: t('map.showTheme'),
+  showThemes: t('map.showThemes'),
 };
 ---
 
@@ -343,7 +367,11 @@ const config = {
     const dataEl = document.getElementById('graph-data');
     const configEl = document.getElementById('map-config');
     if (dataEl && configEl) {
-      const graph = JSON.parse(dataEl.textContent || '{}') as { nodes: GraphNode[]; links: Link[] };
+      const graph = JSON.parse(dataEl.textContent || '{}') as {
+        nodes: GraphNode[];
+        links: Link[];
+        tags: Record<string, string[]>;
+      };
       const config = JSON.parse(configEl.textContent || '{}') as {
         filmsBase: string;
         directorsBase: string;
@@ -360,6 +388,10 @@ const config = {
         openReference: string;
         maximize: string;
         minimize: string;
+        ideasGroup: string;
+        themesGroup: string;
+        showTheme: string;
+        showThemes: string;
       };
       const svgEl = document.getElementById('graph') as unknown as SVGSVGElement;
       const panel = document.getElementById('panel')!;
@@ -675,10 +707,6 @@ const config = {
         );
       }
 
-      function allRelatedLinks(id: string) {
-        return links.filter((item) => idOf(item.source) === id || idOf(item.target) === id);
-      }
-
       function select(id: string | null, focus = false) {
         selected = id;
         if (!id) {
@@ -774,6 +802,65 @@ const config = {
         document.getElementById('panel-conns')!.appendChild(li);
       }
 
+      function addHeading(text: string) {
+        const li = document.createElement('li');
+        li.className = 'relation-heading';
+        li.textContent = text;
+        document.getElementById('panel-conns')!.appendChild(li);
+      }
+
+      // One collapsible group per shared tag; big tags start closed so ideas stay in view.
+      function addThemeGroup(tag: string, filmIds: string[]) {
+        const li = document.createElement('li');
+        li.className = 'relation-group';
+        const details = document.createElement('details');
+        details.open = filmIds.length <= 4;
+        const summary = document.createElement('summary');
+        const name = document.createElement('span');
+        name.className = 'relation-group-tag';
+        name.textContent = tag;
+        const count = document.createElement('span');
+        count.className = 'relation-group-count';
+        count.textContent = String(filmIds.length).padStart(2, '0');
+        summary.append(name, count);
+        const chips = document.createElement('ul');
+        chips.className = 'relation-chips';
+        for (const filmId of filmIds) {
+          const film = nodeById.get(filmId) as FilmNode | undefined;
+          if (!film) continue;
+          const item = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'relation-chip';
+          button.setAttribute('aria-label', `${config.locate}: ${film.title}`);
+          button.addEventListener('click', () => select(film.id, true));
+          const title = document.createElement('strong');
+          title.textContent = film.title;
+          const year = document.createElement('span');
+          year.textContent = String(film.year);
+          button.append(title, year);
+          item.appendChild(button);
+          chips.appendChild(item);
+        }
+        details.append(summary, chips);
+        li.appendChild(details);
+        document.getElementById('panel-conns')!.appendChild(li);
+      }
+
+      function addThemesHint(tagCount: number) {
+        const li = document.createElement('li');
+        li.className = 'relation-hint';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = (tagCount === 1 ? config.showTheme : config.showThemes).replace(
+          '{n}',
+          String(tagCount)
+        );
+        button.addEventListener('click', () => setLayer('theme', true));
+        li.appendChild(button);
+        document.getElementById('panel-conns')!.appendChild(li);
+      }
+
       function fillPanel(id: string) {
         const current = nodes.find((item) => item.id === id)!;
         const list = document.getElementById('panel-conns')!;
@@ -783,6 +870,7 @@ const config = {
         const relationTitle = document.getElementById('panel-relations-title')!;
         const relationCount = document.getElementById('panel-relations-count')!;
         list.replaceChildren();
+        let relationTotal = 0;
         visual.style.backgroundImage = '';
         visual.classList.toggle('is-director', current.kind === 'director');
         initial.textContent = current.title.charAt(0);
@@ -825,10 +913,14 @@ const config = {
             href: `${config.directorsBase}${current.directorSlug}/`,
             type: 'membership',
           });
-          const relations = allRelatedLinks(current.id).filter((item) => item.type !== 'membership');
-          for (const relation of relations) {
+          relationTotal = 1;
+
+          // Written ideas first: they are the notebook's own connections.
+          const ideas = relatedLinks(current.id).filter((item) => item.type === 'idea');
+          if (ideas.length > 0) addHeading(config.ideasGroup);
+          for (const relation of ideas) {
             const otherId = idOf(relation.source) === current.id ? idOf(relation.target) : idOf(relation.source);
-            const other = nodes.find((item) => item.id === otherId);
+            const other = nodeById.get(otherId);
             if (!other) continue;
             addRelation({
               nodeId: other.id,
@@ -837,11 +929,25 @@ const config = {
               href: other.kind === 'film'
                 ? `${config.filmsBase}${other.slug}/`
                 : `${config.directorsBase}${other.slug}/`,
-              type: relation.type,
+              type: 'idea',
             });
+            relationTotal += 1;
+          }
+
+          // Then shared themes, one group per tag, only while that layer is on.
+          const groups = [...new Set(current.tags)]
+            .filter((tag) => graph.tags[tag])
+            .map((tag) => ({ tag, filmIds: graph.tags[tag]!.filter((filmId) => filmId !== current.id) }))
+            .sort((a, b) => b.filmIds.length - a.filmIds.length);
+          if (groups.length > 0 && activeLayers.has('theme')) {
+            addHeading(config.themesGroup);
+            for (const group of groups) addThemeGroup(group.tag, group.filmIds);
+            relationTotal += new Set(groups.flatMap((group) => group.filmIds)).size;
+          } else if (groups.length > 0) {
+            addThemesHint(groups.length);
           }
         }
-        const relationTotal = list.children.length;
+        if (current.kind === 'director') relationTotal = list.children.length;
         relationCount.textContent = String(relationTotal).padStart(2, '0');
         if (relationTotal === 0) {
           const empty = document.createElement('li');
@@ -853,16 +959,20 @@ const config = {
         panel.scrollTo({ top: 0 });
       }
 
+      function setLayer(layer: string, enabled: boolean) {
+        if (enabled) activeLayers.add(layer);
+        else activeLayers.delete(layer);
+        const button = document.querySelector<HTMLButtonElement>(`[data-layer="${layer}"]`);
+        button?.classList.toggle('is-active', enabled);
+        button?.setAttribute('aria-pressed', String(enabled));
+        link.filter((item) => item.type === layer).classed('is-hidden', !enabled);
+        if (selected) select(selected);
+      }
+
       document.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((button) => {
         button.addEventListener('click', () => {
           const layer = button.dataset.layer!;
-          const enabled = !activeLayers.has(layer);
-          if (enabled) activeLayers.add(layer);
-          else activeLayers.delete(layer);
-          button.classList.toggle('is-active', enabled);
-          button.setAttribute('aria-pressed', String(enabled));
-          link.filter((item) => item.type === layer).classed('is-hidden', !enabled);
-          if (selected) select(selected);
+          setLayer(layer, !activeLayers.has(layer));
         });
       });
 
@@ -1080,6 +1190,22 @@ const config = {
   .panel-conns .relation-focus:hover .relation-marker { transform: translate(2px, -2px); }
   .panel-conns .relation-open { display: block; border-top: 1px solid var(--border); padding: 0.38rem 0.8rem; color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-align: right; text-transform: uppercase; }
   .panel-conns .relation-open:hover { color: var(--accent); }
+  .panel-conns .relation-heading { margin-top: 0.5rem; color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; }
+  .panel-conns .relation-group { border: 1px solid var(--border); background: rgba(255, 255, 255, 0.018); }
+  .panel-conns .relation-group summary { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.65rem 0.8rem; cursor: pointer; list-style: none; }
+  .panel-conns .relation-group summary::-webkit-details-marker { display: none; }
+  .panel-conns .relation-group summary::before { content: '+'; color: var(--text-faint); font-family: var(--font-mono); font-size: 0.8rem; }
+  .panel-conns .relation-group details[open] summary::before { content: '−'; }
+  .panel-conns .relation-group-tag { flex: 1; color: var(--registry); font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .panel-conns .relation-group-count { color: var(--accent); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; }
+  .panel-conns .relation-chips { display: grid; list-style: none; margin: 0; border-top: 1px solid var(--border); padding: 0.3rem 0; }
+  .panel-conns .relation-chip { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; width: 100%; border: 0; padding: 0.4rem 0.8rem; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+  .panel-conns .relation-chip strong { font-family: var(--font-serif); font-size: 0.92rem; font-weight: 400; line-height: 1.3; }
+  .panel-conns .relation-chip span { color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; }
+  .panel-conns .relation-chip:hover { background: rgba(244, 208, 138, 0.05); }
+  .panel-conns .relation-chip:hover strong { color: var(--accent); }
+  .panel-conns .relation-hint button { width: 100%; border: 1px dashed var(--border); padding: 0.7rem 0.8rem; background: transparent; color: var(--registry); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-align: left; text-transform: uppercase; cursor: pointer; }
+  .panel-conns .relation-hint button:hover { border-color: var(--accent-muted); color: var(--accent); }
   .panel-conns .empty-relation { border: 1px dashed var(--border); padding: 0.8rem; color: var(--text-faint); font-size: 0.76rem; font-style: italic; }
   #graph .edge { transition: opacity 0.2s ease, stroke-width 0.2s ease; }
   #graph .edge-membership { stroke: var(--accent-muted); stroke-width: 1.2; stroke-opacity: 0.52; }

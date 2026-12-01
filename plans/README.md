@@ -48,8 +48,8 @@ links). Each plan ships as its own PR through `.agents/skills/ship-pr/SKILL.md`,
 
 | Plan | Title | Priority | Effort | Depends on | Status |
 |------|-------|----------|--------|------------|--------|
-| 012 | Stable map layout (build-time), fit-to-view and zoom controls | P1 | M | — | TODO |
-| 013 | The panel follows the active layers; themes grouped by tag | P1 | S–M | 012 (soft) | TODO |
+| 012 | Stable map layout (build-time), fit-to-view and zoom controls | P1 | M | — | DONE: build-time layout from language-neutral links, fit on load/resize, reset restores home positions, zoom buttons, reduced motion (#19) |
+| 013 | The panel follows the active layers; themes grouped by tag | P1 | S–M | 012 (soft) | DONE: `tags` index in the graph JSON, panel order director → ideas → theme groups (collapsed above 4 films), "Show N shared themes" hint, shared `setLayer()` (`feat/map-panel-layers`) |
 | 014 | Hover/focus preview: neighborhood, tooltip, edge notes | P2 | M | 013 (soft) | TODO |
 | 015 | Replace the "all shared themes" layer with per-tag threads | P2 | M | 013 (hard) | TODO |
 | 016 | Map state in the URL and a "where to start" entry state | P2 | M | 015 (soft) | TODO |
