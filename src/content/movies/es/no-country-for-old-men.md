@@ -16,6 +16,8 @@ connections:
     note: "Dos visiones Coen del control bajo la violencia. Tom Reagan juega todos los ángulos y, por un rato, le sale; Llewelyn Moss intenta lo mismo y se equivoca desde el primer paso. La diferencia es Chigurh: no hay ángulo que lo contemple. Miller's Crossing es sobre un hombre que dobla el destino; No Country, sobre un destino que no tiene doblez."
   - slug: 'heat'
     note: 'Las dos películas construyen su arquitectura alrededor de la persecución —cazador y cazado como espejo—, pero leen distinto la posición del detective. Hanna y McCauley son casi pares, profesionales que se respetan a través de la línea; Bell y Chigurh nunca comparten un encuadre. Hanna entiende lo que persigue; Bell no puede. La distancia entre los dos sheriffs es la distancia entre un mundo donde la violencia tiene gramática y uno donde no.'
+  - slug: 'there-will-be-blood'
+    note: 'Mismo año, misma luz del oeste de Texas: las dos se filmaron cerca de Marfa al mismo tiempo. Las dos reducen el Oeste a un hombre y una fuerza que no puede frenar. Acá la fuerza es Chigurh y el hombre es el sheriff que no lo puede leer; en Petróleo sangriento la fuerza vive adentro del protagonista. Bell mira el mal desde afuera; Plainview es lo que habría visto de cerca.'
 videos:
   - platform: 'youtube'
     title: 'No Country for Old Men Explained'

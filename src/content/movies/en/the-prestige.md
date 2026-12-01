@@ -20,6 +20,8 @@ connections:
     note: "Two clockwork narratives that reveal a plan through rearranged time. Kubrick exposes how chance breaks a perfect mechanism; Nolan exposes that the mechanism only works because a human life has been hidden inside it."
   - slug: 'dune-part-two'
     note: "Both films measure a myth by what it consumes. Angier drowns a copy of himself at every performance so the illusion keeps working; Paul drinks the Water of Life and comes back as a figure the desert can worship and Chani can no longer reach. The trick survives in both cases. The man is what gets spent."
+  - slug: 'there-will-be-blood'
+    note: "Two studies of rivalry as self-annihilation. Angier needs Borden the way Plainview needs Eli Sunday: the rival is the only mirror that confirms who they are, and every victory costs the winner whatever was left of a life. Both films end with a man alone among the instruments of his obsession —a theater full of tanks, a mansion with a bowling alley— having won and lost the same thing."
 draft: false
 ---
 
