@@ -477,3 +477,88 @@ test.describe('map link direction', () => {
     for (const item of notes) expect(item.note.length).toBeGreaterThan(0);
   });
 });
+
+/**
+ * One-finger swipe over an empty spot of `#graph` (no node, no overlay) in the viewport's
+ * middle band, so the gesture tests the map itself rather than a node drag.
+ */
+async function swipeOverGraph(page: Page, yDistance: number) {
+  const point = await page.evaluate((distance) => {
+    const frame = document.getElementById('graph')!.getBoundingClientRect();
+    const top = Math.max(frame.top, Math.abs(distance) + 20);
+    const bottom = Math.min(frame.bottom, innerHeight - 20);
+    for (let y = Math.round((top + bottom) / 2); y < bottom; y += 12) {
+      for (let x = Math.round(innerWidth / 2); x > 20; x -= 12) {
+        const hit = document.elementFromPoint(x, y);
+        if (hit?.closest('#graph') && !hit.closest('.node')) return { x, y };
+      }
+    }
+    return null;
+  }, yDistance);
+  expect(point).not.toBeNull();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.synthesizeScrollGesture', { ...point!, yDistance, gestureSourceType: 'touch', speed: 1200 });
+  await cdp.detach();
+}
+
+const containerTransform = (page: Page) => page.locator('#graph > g').first().getAttribute('transform');
+
+test.describe('map on phones', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('a one-finger swipe over the map scrolls the page', async ({ page }) => {
+    await openMap(page);
+    await page.locator('#graph').evaluate((graph) => graph.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect.poll(() => page.locator('#graph').evaluate((graph) => {
+      const box = graph.getBoundingClientRect();
+      return box.top < innerHeight / 2 && box.bottom > innerHeight / 2;
+    })).toBe(true);
+    const before = await page.evaluate(() => window.scrollY);
+    const transform = await containerTransform(page);
+
+    await swipeOverGraph(page, -300);
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 100);
+    expect(await containerTransform(page)).toBe(transform);
+  });
+
+  test('a tap selects a film and the peek bar leads to its details', async ({ page }) => {
+    await openMap(page);
+    const peek = page.locator('#map-peek');
+    await expect(peek).toBeHidden();
+
+    await page.locator('#graph .node[data-id="film:vertigo"]').tap();
+    await expect(peek).toBeVisible();
+    await expect(peek).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#map-peek-title')).toHaveText('Vertigo');
+    await expect(page.locator('#map-peek-link')).toHaveAttribute('href', /\/films\/vertigo\/$/);
+
+    await page.locator('#map-peek-details').tap();
+    await expect(page.locator('#panel-title')).toBeInViewport();
+    await expect(page.locator('#panel-title')).toHaveText('Vertigo');
+
+    await page.locator('#panel-close').tap();
+    await expect(peek).toBeHidden();
+  });
+
+  test('the maximized map still pans with one finger', async ({ page }) => {
+    await openMap(page);
+    await page.locator('#map-expand').tap();
+    await expect(page.locator('#map-workspace')).toHaveClass(/is-expanded/);
+    await expect(page.locator('#map-peek')).toBeHidden();
+    // Let the maximize reframe settle before measuring.
+    let last = '';
+    await expect
+      .poll(async () => {
+        const now = (await containerTransform(page)) ?? '';
+        const stable = now === last;
+        last = now;
+        return stable;
+      }, { intervals: [250] })
+      .toBe(true);
+
+    await swipeOverGraph(page, -200);
+
+    await expect.poll(() => containerTransform(page)).not.toBe(last);
+  });
+});
