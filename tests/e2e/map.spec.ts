@@ -496,8 +496,20 @@ async function swipeOverGraph(page: Page, yDistance: number) {
     return null;
   }, yDistance);
   expect(point).not.toBeNull();
+  // Raw touch events (not `Input.synthesizeScrollGesture`, which is a no-op on Linux CI),
+  // so the browser decides between page scroll and the map's own handlers as on a phone.
+  const { x, y } = point!;
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.synthesizeScrollGesture', { ...point!, yDistance, gestureSourceType: 'touch', speed: 1200 });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  const steps = 12;
+  for (let step = 1; step <= steps; step++) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x, y: Math.round(y + (yDistance * step) / steps) }],
+    });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
 }
 
