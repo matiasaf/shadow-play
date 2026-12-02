@@ -67,3 +67,11 @@ test('the archive tabs work with the arrow keys', async ({ page }) => {
   await expect(directors).toBeFocused();
   await expect(page.locator('[data-dashboard-panel="directors"]')).toBeVisible();
 });
+
+test('the map graph is a group of labelled buttons, not one image', async ({ page }) => {
+  await page.goto('/map/');
+  await expect(page.locator('#map-workspace')).toHaveAttribute('data-map-ready', 'true');
+  await expect(page.locator('#graph')).not.toHaveAttribute('role', 'img');
+  await expect(page.locator('#graph')).toHaveAttribute('role', 'group');
+  await expect(page.locator('#graph').getByRole('button', { name: /Vertigo, 1958/ })).toHaveCount(1);
+});

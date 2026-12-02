@@ -86,6 +86,18 @@ test.describe('map layout', () => {
     await expect(film).toHaveAttribute('transform', original!);
   });
 
+  test('a long panel does not stretch the map', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // Vertigo is the most cited film, so its panel is the longest.
+    await openMap(page, '/map/#film:vertigo');
+    await expect(page.locator('#panel-title')).toHaveText('Vertigo');
+    const stage = (await page.locator('#graph').boundingBox())!;
+    expect(stage.height).toBeLessThanOrEqual(800);
+    await expect.poll(() => nodesOutsideSvg(page).then((ids) => ids.includes('film:vertigo'))).toBe(false);
+    // The capped panel scrolls instead of squashing the frame.
+    expect((await page.locator('#panel-visual').boundingBox())!.height).toBeGreaterThan(100);
+  });
+
   test('zoom buttons zoom and fit', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openMap(page);
@@ -132,7 +144,8 @@ test.describe('map panel', () => {
     const title = await chip.locator('strong').textContent();
     await chip.click();
     await expect(page.locator('#panel-title')).toHaveText(title!);
-    await expect(page.locator('#graph .node.is-active')).toHaveAttribute('aria-label', title!);
+    // Node labels read "<title>, <year>, <director>".
+    await expect(page.locator('#graph .node.is-active')).toHaveAttribute('aria-label', new RegExp(`^${title!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, \\d{4}, `));
   });
 
   test('turning ideas off removes them from the panel', async ({ page }) => {
@@ -572,5 +585,66 @@ test.describe('map on phones', () => {
     await swipeOverGraph(page, -200);
 
     await expect.poll(() => containerTransform(page)).not.toBe(last);
+  });
+});
+
+test.describe('map list view', () => {
+  const list = '#map-list';
+
+  test('switches to a list with one article per director', async ({ page }) => {
+    await openMap(page);
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await expect(page.locator(list)).toBeVisible();
+    await expect(page.locator('.map-shell')).toBeHidden();
+    await expect(page).toHaveURL(/[?&]view=list/);
+    const viewpoints = Number(
+      await page.locator('.map-stats div').filter({ hasText: 'Viewpoints' }).locator('dd').textContent()
+    );
+    await expect(page.locator(`${list} .map-list-director`)).toHaveCount(viewpoints);
+  });
+
+  test('lists every film of the graph exactly once', async ({ page }) => {
+    await openMap(page, '/map/?view=list');
+    const graphFilms = await page.evaluate(() =>
+      (JSON.parse(document.getElementById('graph-data')!.textContent!).nodes as { kind: string; slug: string }[])
+        .filter((item) => item.kind === 'film')
+        .map((item) => item.slug)
+        .sort()
+    );
+    const listed = await page
+      .locator(`${list} .map-list-film h4 a`)
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')!.split('/').filter(Boolean).at(-1)!).sort());
+    expect(listed).toEqual(graphFilms);
+  });
+
+  test('the search box filters the list by title', async ({ page }) => {
+    await openMap(page, '/map/?view=list');
+    await page.locator('#map-search').fill('vertigo');
+    await expect(page.locator(`${list} .map-list-film:visible`)).toHaveCount(1);
+    await expect(page.locator(`${list} .map-list-film:visible h4`)).toHaveText('Vertigo');
+    await page.locator('#map-search').fill('');
+    await expect(page.locator(`${list} .map-list-film:visible`)).toHaveCount(
+      await page.locator(`${list} .map-list-film`).count()
+    );
+  });
+
+  test('"Locate in map" goes back to the map with that film selected', async ({ page }) => {
+    await openMap(page, '/map/?view=list');
+    await page.locator(`${list} .map-list-film[data-id="film:vertigo"] .map-list-locate`).click();
+    await expect(page.locator('.map-shell')).toBeVisible();
+    await expect(page.locator(list)).toBeHidden();
+    await expect(page.locator('#graph .node[data-id="film:vertigo"]')).toHaveClass(/is-active/);
+    await expect(page).not.toHaveURL(/view=list/);
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('the list is the page', async ({ page }) => {
+      await page.goto('/map/');
+      await expect(page.locator(list)).toBeVisible();
+      await expect(page.locator('.map-shell')).toBeHidden();
+      expect(await page.locator(`${list} a`).count()).toBeGreaterThan(50);
+    });
   });
 });
