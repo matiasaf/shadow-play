@@ -238,6 +238,7 @@ const config = {
   startTitle: t('map.startTitle'),
   placeholderDesc: t('map.placeholderDesc'),
   copyLink: t('map.copyLink'),
+  twoFingers: t('map.twoFingers'),
   copied: t('map.copied'),
   suggestions,
 };
@@ -352,6 +353,22 @@ const config = {
         <div class="map-hints" aria-hidden="true">
           <span>{t('map.drag')}</span>
           <span>{t('map.zoom')}</span>
+        </div>
+        <div class="map-touch-hint" id="map-touch-hint" aria-hidden="true">
+          <svg class="expand-icon" viewBox="0 0 20 20">
+            <path d="M7.2 3H3v4.2M12.8 3H17v4.2M7.2 17H3v-4.2M12.8 17H17v-4.2" />
+          </svg>
+          <span>{t('map.twoFingers')}</span>
+        </div>
+        <div class="map-peek" id="map-peek" hidden>
+          <div class="map-peek-copy">
+            <p class="map-peek-kicker" id="map-peek-kicker"></p>
+            <p class="map-peek-title" id="map-peek-title"></p>
+          </div>
+          <div class="map-peek-actions">
+            <button type="button" class="map-peek-details" id="map-peek-details">{t('map.details')}</button>
+            <a class="map-peek-link" id="map-peek-link" href={localizePath('/', lang)}>{t('map.seeStudy')}</a>
+          </div>
         </div>
         <div class="map-zoom" role="group" aria-label={t('map.zoomControls')}>
           <button type="button" class="map-zoom-button" id="map-zoom-in" aria-label={t('map.zoomIn')} title={t('map.zoomIn')}>
@@ -525,6 +542,7 @@ const config = {
         locate: string;
         openReference: string;
         maximize: string;
+        twoFingers: string;
         minimize: string;
         ideasGroup: string;
         outgoing: string;
@@ -595,9 +613,18 @@ const config = {
       const MAX_SCALE = 2.8;
       // Set when the reader pans or zooms; a resize then keeps their view instead of refitting.
       let userMoved = false;
+      const isExpanded = () => workspace.classList.contains('is-expanded');
+      // A touch that should scroll the page rather than move the map: one finger, map not maximized.
+      const isTouchScroll = (event: Event) =>
+        !isExpanded() && 'touches' in event && (event as TouchEvent).touches.length < 2;
       const zoomBehavior = d3
         .zoom<SVGSVGElement, unknown>()
         .scaleExtent([MIN_SCALE, MAX_SCALE])
+        .filter((event) => {
+          // In the page, one finger scrolls the page; two fingers move the map.
+          if (isTouchScroll(event)) return false;
+          return (!event.ctrlKey || event.type === 'wheel') && !event.button;
+        })
         .on('start', (event) => {
           if (event.sourceEvent) startGesture();
         })
@@ -866,6 +893,12 @@ const config = {
       node.call(
         d3
           .drag<SVGGElement, GraphNode>()
+          .filter((event) => {
+            // Outside the maximized view a finger never drags a node, so a swipe scrolls the
+            // page and a second finger reaches the pinch zoom instead of a node.
+            if (!isExpanded() && 'touches' in event) return false;
+            return !event.ctrlKey && !event.button;
+          })
           .on('start', (event, item) => {
             if (!event.active) simulation.alphaTarget(0.1).restart();
             item.fx = item.x;
@@ -1045,10 +1078,12 @@ const config = {
           if (activeTag) fillTagPanel(activeTag);
           else showIntro();
           writeState();
+          updatePeek();
           return;
         }
         fillPanel(id);
         writeState();
+        updatePeek();
         if (focus) focusNode(nodes.find((item) => item.id === id));
       }
 
@@ -1721,6 +1756,45 @@ const config = {
       // A click on a connection should not clear the selection the way the empty canvas does.
       edgeHit.on('click', (event) => event.stopPropagation());
 
+      // Peek bar: on narrow screens the panel sits under the map, so a selection shows its
+      // title here with a way down to the details. It mirrors what fillPanel just wrote.
+      const peek = document.getElementById('map-peek')!;
+      function updatePeek() {
+        const wasHidden = peek.hidden;
+        peek.hidden = !selected;
+        if (!selected) return;
+        const panelLink = document.getElementById('panel-link') as HTMLAnchorElement;
+        const peekLink = document.getElementById('map-peek-link') as HTMLAnchorElement;
+        document.getElementById('map-peek-kicker')!.textContent =
+          document.getElementById('panel-kicker')!.textContent;
+        document.getElementById('map-peek-title')!.textContent =
+          document.getElementById('panel-title')!.textContent;
+        peekLink.href = panelLink.href;
+        peekLink.textContent = panelLink.textContent;
+        // The stage can run past the fold on a phone: nudge the page so the bar shows whole.
+        if (wasHidden && peek.offsetParent) {
+          const box = peek.getBoundingClientRect();
+          if (box.bottom > innerHeight) peek.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+        }
+      }
+      document.getElementById('map-peek-details')!.addEventListener('click', () => {
+        panel.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      });
+
+      // The first one-finger swipe over the map explains how to move it.
+      const touchHint = document.getElementById('map-touch-hint')!;
+      let touchHintShown = false;
+      svgEl.addEventListener(
+        'touchmove',
+        (event) => {
+          if (touchHintShown || !isTouchScroll(event)) return;
+          touchHintShown = true;
+          touchHint.classList.add('is-visible');
+          window.setTimeout(() => touchHint.classList.remove('is-visible'), 1800);
+        },
+        { passive: true }
+      );
+
       node.on('click', (event, item) => {
         event.stopPropagation();
         select(selected === item.id ? null : item.id);
@@ -1840,7 +1914,8 @@ const config = {
   .map-stage { position: relative; min-height: 760px; overflow: hidden; background: radial-gradient(circle at 47% 45%, rgba(244, 208, 138, 0.1), transparent 36%), radial-gradient(circle at 78% 18%, rgba(134, 146, 125, 0.09), transparent 42%), var(--bg); }
   .map-stage::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.24; background-image: linear-gradient(rgba(227, 227, 222, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(227, 227, 222, 0.045) 1px, transparent 1px); background-size: 72px 72px; mask-image: radial-gradient(circle at center, #000 20%, transparent 86%); }
   .map-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(244, 208, 138, 0.11), transparent 1px) 50% 0 / 1px 100% no-repeat, radial-gradient(110% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.58) 100%); }
-  #graph { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-height: inherit; touch-action: none; }
+  #graph { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-height: inherit; touch-action: pan-y; }
+  .map-wrap.is-expanded #graph { touch-action: none; }
   .map-stage-label { position: absolute; top: 1.25rem; left: 1.25rem; z-index: 2; display: grid; gap: 0.2rem; color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; }
   .map-stage-label b { color: var(--text); font-family: var(--font-serif); font-size: 1.6rem; letter-spacing: 0; line-height: 1; }
   .map-hints { position: absolute; bottom: 1.2rem; left: 1.2rem; z-index: 2; display: flex; gap: 0.5rem; }
@@ -1856,6 +1931,22 @@ const config = {
   .map-tooltip :global(.map-tooltip-note + .map-tooltip-kicker) { margin-top: 0.45rem; border-top: 1px solid var(--border); padding-top: 0.55rem; }
   .map-tooltip :global(.map-tooltip-note) { color: var(--text-soft); font-family: var(--font-serif); font-size: 0.9rem; font-style: italic; line-height: 1.5; }
   @media (prefers-reduced-motion: reduce) { .map-tooltip { transition: none; } }
+  .map-touch-hint { position: absolute; top: 50%; left: 50%; z-index: 5; display: flex; align-items: center; gap: 0.6rem; width: max-content; max-width: calc(100% - 3rem); padding: 0.75rem 1rem; border: 1px solid var(--accent-muted); background: rgba(0, 0, 0, 0.82); color: var(--text); font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; line-height: 1.4; text-transform: uppercase; backdrop-filter: blur(10px); opacity: 0; pointer-events: none; transform: translate(-50%, -50%); transition: opacity 0.3s ease; }
+  .map-touch-hint.is-visible { opacity: 1; }
+  .map-touch-hint .expand-icon { flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: var(--accent); stroke-width: 1.6; }
+  .map-peek { display: none; }
+  /* "Details" scrolls the panel up to the sticky header, not under it. */
+  .map-panel { scroll-margin-top: 7.5rem; }
+  @media (max-width: 980px) {
+    .map-wrap:not(.is-expanded) .map-peek:not([hidden]) { position: absolute; inset: auto 0 0; z-index: 4; display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--accent-muted); background: var(--surface-high); box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.55); }
+    .map-wrap:not(.is-expanded) .map-peek:not([hidden]) ~ .map-zoom { bottom: 5.2rem; }
+  }
+  .map-peek-copy { flex: 1; min-width: 0; }
+  .map-peek-kicker { margin: 0; color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .map-peek-title { margin: 0.15rem 0 0; color: var(--text); font-family: var(--font-serif); font-size: 1.15rem; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .map-peek-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem; flex: none; }
+  .map-peek-details { padding: 0.45rem 0.8rem; border: 1px solid var(--accent-muted); background: transparent; color: var(--accent); font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+  .map-peek-link { color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; }
   .map-zoom { position: absolute; right: 1.2rem; bottom: 1.2rem; z-index: 2; display: grid; border: 1px solid var(--border); background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(10px); }
   .map-zoom-button { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 0; padding: 0; background: transparent; color: var(--accent); cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
   .map-zoom-button + .map-zoom-button { border-top: 1px solid var(--border); }
@@ -1895,7 +1986,7 @@ const config = {
   @media (max-width: 1100px) { .map-toolbar { grid-template-columns: 1fr; } .layer-controls, .map-tools { border-top: 1px solid var(--border); } .map-tools { border-left: 0; } }
   @media (max-width: 980px) { .map-intro { grid-template-columns: 1fr; gap: 2rem; } .map-shell { grid-template-columns: 1fr; } .map-panel { border-top: 1px solid var(--border); border-left: 0; } }
   @media (max-width: 760px) { .map-list-director { grid-template-columns: 1fr; } }
-  @media (max-width: 760px) { .map-intro h1 { font-size: clamp(3rem, 15vw, 4.7rem); } .map-stats { flex-wrap: wrap; } .map-toolbar-copy { border-bottom: 0; } .layer-controls { display: grid; grid-template-columns: 1fr 1fr; } .layer-button { min-width: 0; border-left: 0; padding: 0.85rem 0.75rem; } .layer-button + .layer-button { border-left: 1px solid var(--border); } .map-tools { grid-template-columns: 1fr; } .map-tool-button { border-top: 1px solid var(--border); border-left: 0; } .map-shell, .map-stage { min-height: 580px; } .map-hints { display: none; } .map-panel { padding: 1rem; } }
+  @media (max-width: 760px) { .map-intro h1 { font-size: clamp(3rem, 15vw, 4.7rem); } .map-stats { flex-wrap: wrap; } .map-toolbar-copy { border-bottom: 0; } .layer-controls { display: grid; grid-template-columns: 1fr 1fr; } .layer-button { min-width: 0; border-left: 0; padding: 0.85rem 0.75rem; } .layer-button + .layer-button { border-left: 1px solid var(--border); } .map-tools { grid-template-columns: 1fr; } .map-tool-button { border-top: 1px solid var(--border); border-left: 0; } .map-shell, .map-stage { min-height: min(580px, 68svh); } .map-hints { display: none; } .map-panel { padding: 1rem; } }
 
   :global(body.map-is-expanded) { overflow: hidden; }
   .map-wrap.is-expanded { position: fixed; inset: 0; z-index: 9998; display: grid; grid-template-rows: auto minmax(0, 1fr); width: 100%; max-width: none; margin: 0; padding: 0.7rem; background: var(--bg); }
