@@ -16,6 +16,8 @@ connections:
     note: 'Two crime stories where the criminal and the man of the law recognize each other as mirrors: craft and desire drive the protagonists to their own undoing.'
   - slug: 'no-country-for-old-men'
     note: "Both build their architecture around the pursuit —hunter and hunted as structural mirror— but land at opposite conclusions. Hanna and McCauley are near-equals who respect each other's craft across the divide; Bell and Chigurh never share a frame. Heat is a world where violence has a grammar two professionals can agree on; No Country is one where it doesn't —and the cop who can't read it retires in bewilderment."
+  - slug: 'inside-man'
+    note: "Two duels between professionals who see each other better than anyone around them does. Hanna and McCauley need a table and a coffee to recognize themselves as mirrors; Frazier and Russell do it through a phone, a tour of the bank and a collision at the door. Mann makes that recognition a death sentence. Lee makes it a handover: the thief leaves the case in the cop's pocket."
 draft: false
 ---
 

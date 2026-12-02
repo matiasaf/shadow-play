@@ -22,6 +22,8 @@ connections:
     note: "Both films measure a myth by what it consumes. Angier drowns a copy of himself at every performance so the illusion keeps working; Paul drinks the Water of Life and comes back as a figure the desert can worship and Chani can no longer reach. The trick survives in both cases. The man is what gets spent."
   - slug: 'there-will-be-blood'
     note: "Two studies of rivalry as self-annihilation. Angier needs Borden the way Plainview needs Eli Sunday: the rival is the only mirror that confirms who they are, and every victory costs the winner whatever was left of a life. Both films end with a man alone among the instruments of his obsession —a theater full of tanks, a mansion with a bowling alley— having won and lost the same thing."
+  - slug: 'inside-man'
+    note: "Two magic acts that warn us to watch closely and then count on our doing it badly. Borden's secret lives beside his audience in a disguise; Russell's, behind a wall the police walk past. The difference is what the trick is for: Nolan's magicians hide a sacrifice to be admired, Lee's thief disappears so that someone else's crime can be seen."
 draft: false
 ---
 

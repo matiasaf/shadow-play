@@ -22,6 +22,8 @@ connections:
     note: 'Las dos películas miden un mito por lo que consume. Angier ahoga una copia de sí mismo en cada función para que la ilusión siga funcionando; Paul toma el Agua de Vida y vuelve como una figura que el desierto puede adorar y que Chani ya no puede alcanzar. El truco sobrevive en los dos casos. Lo que se gasta es el hombre.'
   - slug: 'there-will-be-blood'
     note: 'Dos estudios de la rivalidad como autodestrucción. Angier necesita a Borden como Plainview necesita a Eli Sunday: el rival es el único espejo que les confirma quiénes son, y cada victoria le cuesta al ganador lo que le quedaba de vida. Las dos terminan con un hombre solo entre los instrumentos de su obsesión —un teatro lleno de tanques, una mansión con bowling— que ganó y perdió lo mismo.'
+  - slug: 'inside-man'
+    note: "Dos números de magia que nos avisan que miremos bien y después cuentan con que lo hagamos mal. El secreto de Borden vive disfrazado al lado de su público; el de Russell, detrás de una pared por la que la policía pasa de largo. La diferencia es para qué sirve el truco: los magos de Nolan esconden un sacrificio para que los admiren, el ladrón de Lee desaparece para que se vea el crimen de otro."
 draft: false
 ---
 
