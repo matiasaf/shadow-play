@@ -186,6 +186,28 @@ const suggestions = [
   longestThread && { kicker: t('map.suggestThread'), title: longestThread.tag, tag: longestThread.tag },
 ].filter((item): item is { kicker: string; title: string; id?: string; tag?: string } => Boolean(item));
 
+// The list view: the same web, server-rendered, director by director. Each film shows the
+// connections its own study declares (→) and the ones other studies declare to it (←), each
+// with the note of the study that wrote it, so nothing is lost to the map's one-link-per-pair.
+const filmById = new Map(filmNodes.map((film) => [film.id, film]));
+const ideaNotes = [...relationLinks.values()].flatMap((link) => link.notes);
+const listDirectors = directorNodes.map((director, index) => ({
+  ...director,
+  hasEssay: Boolean(directors[index]?.entry),
+  films: director.filmIds
+    .map((id) => filmById.get(id))
+    .filter((film): film is (typeof filmNodes)[number] => Boolean(film))
+    .map((film) => ({
+      ...film,
+      outgoing: ideaNotes
+        .filter((item) => item.from === film.id)
+        .map((item) => ({ film: filmById.get(item.to)!, note: item.note })),
+      incoming: ideaNotes
+        .filter((item) => item.to === film.id)
+        .map((item) => ({ film: filmById.get(item.from)!, note: item.note })),
+    })),
+}));
+
 const config = {
   filmsBase: localizePath('/films/', lang),
   directorsBase: localizePath('/directors/', lang),
@@ -253,6 +275,10 @@ const config = {
         <div>
           <strong>{t('map.readingTitle')}</strong>
           <span>{t('map.readingHelp')}</span>
+          <div class="map-view-toggle" role="group" aria-label={t('map.viewLabel')}>
+            <button type="button" data-view="map" aria-pressed="true">{t('map.viewMap')}</button>
+            <button type="button" data-view="list" aria-pressed="false">{t('map.viewList')}</button>
+          </div>
         </div>
       </div>
       <div class="layer-controls">
@@ -308,7 +334,7 @@ const config = {
 
     <div class="map-shell">
       <div class="map-stage">
-        <svg id="graph" role="img" aria-label={t('map.svgLabel')}>
+        <svg id="graph" role="group" aria-label={t('map.svgLabel')}>
           <defs>
             <marker id="arrow-idea" class="arrow arrow-idea" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
               <path d="M1.5 1.5 9 5l-7.5 3.5" />
@@ -363,6 +389,68 @@ const config = {
         </div>
       </aside>
     </div>
+
+    <section class="map-list" id="map-list" hidden aria-labelledby="map-list-title">
+      <h2 class="map-list-title" id="map-list-title">{t('map.listTitle')}</h2>
+      {
+        listDirectors.map((director) => (
+          <article class="map-list-director" data-id={director.id} data-title={director.title}>
+            <header>
+              <h3>
+                <a href={`${config.directorsBase}${director.slug}/`}>{director.title}</a>
+              </h3>
+              <p class="map-list-count">
+                {director.films.length} {director.films.length === 1 ? t('map.filmLabel') : t('map.filmsLabel')}
+              </p>
+              {director.hasEssay && <p class="map-list-worldview">{director.worldview}</p>}
+            </header>
+            <ol class="map-list-films">
+              {director.films.map((film) => (
+                <li class="map-list-film" data-id={film.id} data-title={film.title}>
+                  <div class="map-list-film-head">
+                    <h4>
+                      <a href={`${config.filmsBase}${film.slug}/`}>{film.title}</a>
+                    </h4>
+                    <span class="map-list-year">{film.year}</span>
+                    <button class="map-list-locate" type="button" data-locate={film.id}>
+                      {t('map.locate')}
+                    </button>
+                  </div>
+                  {film.tags.length > 0 && <p class="map-list-tags">{film.tags.join(' · ')}</p>}
+                  {(film.outgoing.length > 0 || film.incoming.length > 0) && (
+                    <ul class="map-list-links">
+                      {film.outgoing.map((item) => (
+                        <li class="is-outgoing">
+                          <span class="map-list-arrow" aria-hidden="true">→</span>
+                          <span class="visually-hidden">{t('map.outgoingShort')}</span>
+                          <a href={`${config.filmsBase}${item.film.slug}/`}>{item.film.title}</a>
+                          <p>{item.note}</p>
+                        </li>
+                      ))}
+                      {film.incoming.map((item) => (
+                        <li class="is-incoming">
+                          <span class="map-list-arrow" aria-hidden="true">←</span>
+                          <span class="visually-hidden">{t('map.incomingShort')}</span>
+                          <a href={`${config.filmsBase}${item.film.slug}/`}>{item.film.title}</a>
+                          <p>{item.note}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </article>
+        ))
+      }
+    </section>
+    <noscript>
+      <style is:inline>
+        #map-workspace #map-list { display: grid !important; }
+        #map-workspace .map-shell, #map-workspace .layer-controls, #map-workspace .map-tools,
+        #map-workspace .map-view-toggle, #map-workspace .map-list-locate { display: none !important; }
+      </style>
+    </noscript>
   </section>
 
   <script type="application/json" id="graph-data" set:html={JSON.stringify(graph)} />
@@ -601,7 +689,13 @@ const config = {
         .attr('data-id', (item) => item.id)
         .attr('role', 'button')
         .attr('tabindex', 0)
-        .attr('aria-label', (item) => item.title)
+        // Screen readers hear more than a title: "Vertigo, 1958, Alfred Hitchcock" or
+        // "Alfred Hitchcock, 2 films".
+        .attr('aria-label', (item) =>
+          item.kind === 'film'
+            ? `${item.title}, ${item.year}, ${item.director}`
+            : `${item.title}, ${item.filmIds.length} ${item.filmIds.length === 1 ? config.filmLabel : config.filmsLabel}`
+        )
         .style('cursor', 'pointer');
 
       const directors = node.filter((item) => item.kind === 'director');
@@ -792,6 +886,7 @@ const config = {
 
       const activeLayers = new Set(['membership', 'idea']);
       let selected: string | null = null;
+      let view: 'map' | 'list' = 'map';
 
       function applyTransform(transform: d3.ZoomTransform, duration: number) {
         if (duration > 0) svg.transition().duration(duration).call(zoomBehavior.transform, transform);
@@ -1303,7 +1398,8 @@ const config = {
 
       // The map's state lives in the URL so it survives a reload and can be shared:
       // the selection in the hash (#film:<slug> / #director:<slug>, the format the director
-      // page links to), and only non-default options in the query (?ideas=0, ?tag=<tag>).
+      // page links to), and only non-default options in the query (?view=list, ?ideas=0,
+      // ?tag=<tag>).
       // Other params are kept, so later options (?view=, ?mode=) can join the same pair.
       let applyingState = false;
       function writeState() {
@@ -1311,6 +1407,8 @@ const config = {
         const params = new URLSearchParams(location.search);
         params.delete('ideas');
         params.delete('tag');
+        params.delete('view');
+        if (view === 'list') params.set('view', 'list');
         if (!activeLayers.has('idea')) params.set('ideas', '0');
         if (activeTag) params.set('tag', activeTag);
         const query = params.toString();
@@ -1326,6 +1424,7 @@ const config = {
         const target = nodes.find((item) => item.id === hashId);
         const tag = params.get('tag');
         applyingState = true;
+        setView(params.get('view') === 'list' ? 'list' : 'map');
         setLayer('idea', params.get('ideas') !== '0');
         setTag(tag, target ? false : onLoad ? 'instant' : true);
         select(target?.id ?? null, Boolean(target) && !onLoad);
@@ -1335,8 +1434,63 @@ const config = {
 
       document.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((button) => {
         button.addEventListener('click', () => {
+          if (view === 'list') return;
           const layer = button.dataset.layer!;
           setLayer(layer, !activeLayers.has(layer));
+        });
+      });
+
+      // Map or list. The list is server-rendered (it is the whole page without JavaScript);
+      // here it only toggles, filters by the search box and jumps back to the map.
+      const mapShell = workspace.querySelector<HTMLElement>('.map-shell')!;
+      const mapList = document.getElementById('map-list')!;
+      const mapOnlyControls = [
+        ...workspace.querySelectorAll<HTMLElement>('[data-layer], #map-reset, #map-expand'),
+      ];
+      function setView(next: 'map' | 'list') {
+        if (next === 'list' && workspace.classList.contains('is-expanded')) setExpanded(false);
+        view = next;
+        mapShell.hidden = next === 'list';
+        mapList.hidden = next !== 'list';
+        workspace.classList.toggle('is-list', next === 'list');
+        for (const button of workspace.querySelectorAll<HTMLButtonElement>('[data-view]')) {
+          button.setAttribute('aria-pressed', String(button.dataset.view === next));
+        }
+        for (const control of mapOnlyControls) {
+          if (next === 'list') control.setAttribute('aria-disabled', 'true');
+          else control.removeAttribute('aria-disabled');
+        }
+        if (themeSelect) themeSelect.disabled = next === 'list';
+        if (next === 'map') requestAnimationFrame(resizeGraph);
+        writeState();
+      }
+      for (const button of workspace.querySelectorAll<HTMLButtonElement>('[data-view]')) {
+        button.addEventListener('click', () => setView(button.dataset.view === 'list' ? 'list' : 'map'));
+      }
+
+      // Hide films whose title does not match; a matching director keeps all its films.
+      function filterList(query: string) {
+        for (const article of mapList.querySelectorAll<HTMLElement>('.map-list-director')) {
+          const directorHit = !query || normalize(article.dataset.title ?? '').includes(query);
+          let visible = 0;
+          for (const row of article.querySelectorAll<HTMLElement>('.map-list-film')) {
+            const hit = directorHit || normalize(row.dataset.title ?? '').includes(query);
+            row.hidden = !hit;
+            if (hit) visible += 1;
+          }
+          article.hidden = visible === 0;
+        }
+      }
+
+      mapList.addEventListener('click', (event) => {
+        const button = (event.target as Element).closest<HTMLButtonElement>('[data-locate]');
+        if (!button) return;
+        setView('map');
+        const id = button.dataset.locate!;
+        // Wait for the stage to have a size again before centering the node.
+        requestAnimationFrame(() => {
+          resizeGraph();
+          select(id, true);
         });
       });
 
@@ -1349,6 +1503,7 @@ const config = {
       const searchInput = document.getElementById('map-search') as HTMLInputElement | null;
       searchInput?.addEventListener('input', () => {
         const query = normalize(searchInput.value);
+        filterList(query);
         if (!query) {
           node.classed('is-search-hit', false);
           return;
@@ -1361,7 +1516,7 @@ const config = {
         node.classed('is-search-hit', (item) => hits.has(item.id));
       });
       searchInput?.addEventListener('keydown', (event) => {
-        if (event.key !== 'Enter') return;
+        if (event.key !== 'Enter' || view === 'list') return;
         event.preventDefault();
         const query = normalize(searchInput.value);
         const match = nodes.find((item) => normalize(item.title).includes(query));
@@ -1370,6 +1525,7 @@ const config = {
         select(match.id, true);
       });
       searchInput?.addEventListener('change', () => {
+        if (view === 'list') return;
         const query = normalize(searchInput.value);
         const match =
           nodes.find((item) => normalize(item.title) === query) ??
@@ -1379,6 +1535,7 @@ const config = {
         select(match.id, true);
       });
       document.getElementById('map-reset')?.addEventListener('click', () => {
+        if (view === 'list') return;
         searchInput && (searchInput.value = '');
         node.classed('is-search-hit', false);
         setTag(null, false);
@@ -1418,6 +1575,7 @@ const config = {
       }
 
       expandButton.addEventListener('click', () => {
+        if (view === 'list') return;
         setExpanded(!workspace.classList.contains('is-expanded'));
       });
 
@@ -1626,6 +1784,36 @@ const config = {
   .map-toolbar-index { display: grid; place-items: center; width: 2.35rem; height: 2.35rem; border: 1px solid var(--accent-muted); color: var(--accent); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.15em; }
   .map-toolbar-copy strong { color: var(--text); font-family: var(--font-serif); font-size: 1.05rem; }
   .map-toolbar-copy div > span { color: var(--text-faint); font-size: 0.7rem; line-height: 1.45; }
+  .map-view-toggle { display: flex; width: fit-content; margin-top: 0.45rem; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .map-view-toggle button { border: 0; padding: 0.3rem 0.85rem; background: transparent; color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
+  .map-view-toggle button + button { border-left: 1px solid var(--border); }
+  .map-view-toggle button[aria-pressed='true'] { background: rgba(244, 208, 138, 0.12); color: var(--accent); }
+  .map-view-toggle button:hover { color: var(--text); }
+  .map-wrap.is-list [aria-disabled='true'], .map-wrap.is-list .layer-picker { opacity: 0.38; pointer-events: none; }
+  .map-shell[hidden], .map-list[hidden], .map-list [hidden] { display: none !important; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .map-list { display: grid; gap: 0; border: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); padding: clamp(1.2rem, 3vw, 2.2rem); background: var(--surface); }
+  .map-list-title { margin: 0 0 1.4rem; color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; font-weight: 400; letter-spacing: 0.16em; text-transform: uppercase; }
+  .map-list-director { display: grid; grid-template-columns: minmax(12rem, 0.32fr) minmax(0, 1fr); gap: 1.2rem clamp(1.5rem, 4vw, 3rem); border-top: 1px solid var(--border); padding-block: 1.6rem; }
+  .map-list-director header { display: grid; align-content: start; gap: 0.45rem; }
+  .map-list-director h3 { margin: 0; font-family: var(--font-serif); font-size: clamp(1.35rem, 2.4vw, 1.8rem); font-weight: 900; line-height: 1.05; text-transform: uppercase; }
+  .map-list-director h3 a:hover, .map-list-film h4 a:hover, .map-list-links a:hover { color: var(--accent); }
+  .map-list-count { color: var(--accent); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; }
+  .map-list-worldview { color: var(--text-soft); font-family: var(--font-serif); font-size: 0.95rem; font-style: italic; line-height: 1.55; }
+  .map-list-films { display: grid; gap: 1.1rem; margin: 0; padding: 0; list-style: none; }
+  .map-list-film { display: grid; gap: 0.45rem; border-left: 1px solid var(--accent-muted); padding-left: 1rem; }
+  .map-list-film-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.8rem; }
+  .map-list-film h4 { margin: 0; font-family: var(--font-serif); font-size: 1.15rem; line-height: 1.25; }
+  .map-list-year { color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; }
+  .map-list-locate { margin-left: auto; border: 1px solid var(--border); border-radius: 999px; padding: 0.25rem 0.65rem; background: transparent; color: var(--accent); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+  .map-list-locate:hover { border-color: var(--accent); background: rgba(244, 208, 138, 0.08); }
+  .map-list-tags { color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; line-height: 1.5; }
+  .map-list-links { display: grid; gap: 0.6rem; margin: 0.2rem 0 0; padding: 0; list-style: none; }
+  .map-list-links li { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); column-gap: 0.4rem; }
+  .map-list-arrow { color: var(--accent); font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6; }
+  .is-incoming .map-list-arrow { color: var(--registry); }
+  .map-list-links a { font-family: var(--font-serif); font-size: 0.98rem; line-height: 1.5; }
+  .map-list-links p { grid-column: 2; color: var(--text-soft); font-size: 0.82rem; line-height: 1.55; }
   .layer-controls { display: flex; }
   .layer-button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.65rem; align-items: center; min-width: 12rem; border: 0; border-left: 1px solid var(--border); padding: 0.8rem 1rem; background: transparent; color: var(--text-faint); font: inherit; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; line-height: 1.35; text-align: left; text-transform: uppercase; cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
   .layer-button b { color: var(--text-faint); font-size: 0.68rem; font-weight: 400; }
@@ -1699,8 +1887,14 @@ const config = {
   .panel-relations h3 { color: var(--text-faint); font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; }
   #panel-relations-count { color: var(--accent); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; }
   .panel-conns { display: grid; gap: 0.7rem; list-style: none; padding: 0; }
+  /* Side by side, the panel scrolls inside the stage's height: otherwise a long panel (a much
+     cited film) stretches the whole map and the selected node ends up far below the fold. */
+  @media (min-width: 981px) { .map-panel { max-height: 760px; } }
+  /* A height-capped panel scrolls; its blocks (the frame above all) must not shrink to fit. */
+  .map-panel > * { flex-shrink: 0; }
   @media (max-width: 1100px) { .map-toolbar { grid-template-columns: 1fr; } .layer-controls, .map-tools { border-top: 1px solid var(--border); } .map-tools { border-left: 0; } }
   @media (max-width: 980px) { .map-intro { grid-template-columns: 1fr; gap: 2rem; } .map-shell { grid-template-columns: 1fr; } .map-panel { border-top: 1px solid var(--border); border-left: 0; } }
+  @media (max-width: 760px) { .map-list-director { grid-template-columns: 1fr; } }
   @media (max-width: 760px) { .map-intro h1 { font-size: clamp(3rem, 15vw, 4.7rem); } .map-stats { flex-wrap: wrap; } .map-toolbar-copy { border-bottom: 0; } .layer-controls { display: grid; grid-template-columns: 1fr 1fr; } .layer-button { min-width: 0; border-left: 0; padding: 0.85rem 0.75rem; } .layer-button + .layer-button { border-left: 1px solid var(--border); } .map-tools { grid-template-columns: 1fr; } .map-tool-button { border-top: 1px solid var(--border); border-left: 0; } .map-shell, .map-stage { min-height: 580px; } .map-hints { display: none; } .map-panel { padding: 1rem; } }
 
   :global(body.map-is-expanded) { overflow: hidden; }
