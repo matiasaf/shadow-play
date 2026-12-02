@@ -26,6 +26,8 @@ const filmNodes = movies.map((movie) => ({
   logline: movie.data.logline,
   tags: movie.data.tags,
   frame: movie.data.frame?.src ?? null,
+  // How many other studies declare a connection to this one; set below.
+  citedBy: 0,
 }));
 
 const directorNodes = directors.map((director) => ({
@@ -40,20 +42,35 @@ const directorNodes = directors.map((director) => ({
 
 const filmIds = new Set(filmNodes.map((node) => node.slug));
 const keyFor = (a: string, b: string) => [a, b].sort().join('__');
-const relationLinks = new Map<string, { source: string; target: string; type: 'idea'; note: string }>();
+// One link per pair of films (it shapes the layout once), but each study's own note is kept
+// with its direction: a pair declared from both sides carries both notes.
+type IdeaNote = { from: string; to: string; note: string };
+const relationLinks = new Map<
+  string,
+  { source: string; target: string; type: 'idea'; mutual: boolean; notes: IdeaNote[] }
+>();
+const citedBy = new Map<string, number>();
 
 for (const movie of movies) {
   const from = slugOf(movie);
   for (const connection of movie.data.connections) {
-    if (!filmIds.has(connection.slug)) continue;
-    relationLinks.set(keyFor(from, connection.slug), {
+    if (!filmIds.has(connection.slug) || connection.slug === from) continue;
+    const key = keyFor(from, connection.slug);
+    const entry = relationLinks.get(key) ?? {
       source: `film:${from}`,
       target: `film:${connection.slug}`,
-      type: 'idea',
-      note: connection.note,
-    });
+      type: 'idea' as const,
+      mutual: false,
+      notes: [],
+    };
+    if (entry.notes.some((item) => item.from === `film:${from}`)) continue;
+    entry.notes.push({ from: `film:${from}`, to: `film:${connection.slug}`, note: connection.note });
+    entry.mutual = entry.notes.length === 2;
+    relationLinks.set(key, entry);
+    citedBy.set(connection.slug, (citedBy.get(connection.slug) ?? 0) + 1);
   }
 }
+for (const film of filmNodes) film.citedBy = citedBy.get(film.slug) ?? 0;
 
 const membershipLinks = directors.flatMap((director) =>
   director.films.map((film) => ({
@@ -159,16 +176,8 @@ const themeOptions = Object.entries(tagIndex)
 const themeHrefs = Object.fromEntries(themeOptions.map(({ tag }) => [tag, themeHref(tag, lang)]));
 
 // "Where to start" suggestions for a map opened without a selection.
-const citations = new Map<string, number>();
-for (const movie of movies) {
-  for (const connection of new Set(movie.data.connections.map((item) => item.slug))) {
-    if (filmIds.has(connection)) citations.set(connection, (citations.get(connection) ?? 0) + 1);
-  }
-}
 const byTitle = (a: { title: string }, b: { title: string }) => a.title.localeCompare(b.title, lang);
-const mostCited = [...filmNodes].sort(
-  (a, b) => (citations.get(b.slug) ?? 0) - (citations.get(a.slug) ?? 0) || byTitle(a, b)
-)[0];
+const mostCited = [...filmNodes].sort((a, b) => b.citedBy - a.citedBy || byTitle(a, b))[0];
 const largestDirector = [...directorNodes].sort((a, b) => b.filmIds.length - a.filmIds.length || byTitle(a, b))[0];
 const longestThread = themeOptions[0];
 const suggestions = [
@@ -194,6 +203,9 @@ const config = {
   maximize: t('map.maximize'),
   minimize: t('map.minimize'),
   ideasGroup: t('map.ideas'),
+  outgoing: t('map.outgoing'),
+  incoming: t('map.incoming'),
+  citedBy: t('map.citedBy'),
   themesGroup: t('map.themes'),
   followThread: t('map.followThread'),
   seeInArchive: t('map.seeInArchive'),
@@ -296,7 +308,16 @@ const config = {
 
     <div class="map-shell">
       <div class="map-stage">
-        <svg id="graph" role="img" aria-label={t('map.svgLabel')}></svg>
+        <svg id="graph" role="img" aria-label={t('map.svgLabel')}>
+          <defs>
+            <marker id="arrow-idea" class="arrow arrow-idea" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+              <path d="M1.5 1.5 9 5l-7.5 3.5" />
+            </marker>
+            <marker id="arrow-idea-hot" class="arrow arrow-idea-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+              <path d="M1.5 1.5 9 5l-7.5 3.5" />
+            </marker>
+          </defs>
+        </svg>
         <div class="map-tooltip" id="map-tooltip" hidden aria-hidden="true"></div>
         <div class="map-stage-label" aria-hidden="true">
           <span>{t('map.fieldLabel')}</span>
@@ -361,6 +382,7 @@ const config = {
       logline: string;
       tags: string[];
       frame: string | null;
+      citedBy: number;
       x?: number;
       y?: number;
       fx?: number | null;
@@ -380,11 +402,15 @@ const config = {
       fy?: number | null;
     };
     type GraphNode = (FilmNode | DirectorNode) & d3.SimulationNodeDatum;
+    type IdeaNote = { from: string; to: string; note: string };
     type Link = {
       source: string | GraphNode;
       target: string | GraphNode;
       type: 'membership' | 'idea';
-      note: string;
+      // Membership links: the director's name. Idea links: one note per declaring study.
+      note?: string;
+      mutual?: boolean;
+      notes?: IdeaNote[];
     };
     type RelationType = Link['type'] | 'theme';
 
@@ -413,6 +439,9 @@ const config = {
         maximize: string;
         minimize: string;
         ideasGroup: string;
+        outgoing: string;
+        incoming: string;
+        citedBy: string;
         themesGroup: string;
         followThread: string;
         seeInArchive: string;
@@ -509,6 +538,17 @@ const config = {
         .data(links)
         .join('line')
         .attr('class', (item) => `edge edge-${item.type}`);
+      // Written connections point from the study that declares them; mutual ones both ways.
+      const ideaLink = link.filter((item) => item.type === 'idea');
+      const paintArrows = () => {
+        ideaLink.each(function (item) {
+          const marker = this.classList.contains('is-hot') ? 'url(#arrow-idea-hot)' : 'url(#arrow-idea)';
+          this.setAttribute('marker-end', marker);
+          if (item.mutual) this.setAttribute('marker-start', marker);
+          else this.removeAttribute('marker-start');
+        });
+      };
+      paintArrows();
 
       const labelFor = (item: Link) => (item.type === 'idea' ? config.ideaLabel : config.membershipLabel);
       const relationLabel = container
@@ -658,12 +698,44 @@ const config = {
           .attr('cy', (item) => item.y! - filmSize.height / 2);
       };
 
+      // Where the segment from `from` to `to` leaves the shape drawn at `to` (a film card or a
+      // director's disc), plus a small gap, so arrowheads land on the edge instead of under it.
+      const clipToShape = (from: GraphNode, to: GraphNode) => {
+        const dx = to.x! - from.x!;
+        const dy = to.y! - from.y!;
+        const length = Math.hypot(dx, dy);
+        if (length === 0) return { x: to.x!, y: to.y! };
+        const gap = 3;
+        let inset: number;
+        if (to.kind === 'director') {
+          inset = 51 + gap;
+        } else {
+          const halfW = filmSize.width / 2;
+          const halfH = filmSize.height / 2;
+          const scale = Math.min(dx === 0 ? Infinity : halfW / Math.abs(dx), dy === 0 ? Infinity : halfH / Math.abs(dy));
+          inset = scale * length + gap;
+        }
+        // Overlapping shapes: keep the full segment rather than flipping it.
+        if (inset >= length) return { x: to.x!, y: to.y! };
+        return { x: to.x! - (dx / length) * inset, y: to.y! - (dy / length) * inset };
+      };
+      const endOf = (item: Link) => {
+        const source = item.source as GraphNode;
+        const target = item.target as GraphNode;
+        if (item.type !== 'idea') return { x1: source.x!, y1: source.y!, x2: target.x!, y2: target.y! };
+        const end = clipToShape(source, target);
+        const start = item.mutual ? clipToShape(target, source) : { x: source.x!, y: source.y! };
+        return { x1: start.x, y1: start.y, x2: end.x, y2: end.y };
+      };
+
       const render = () => {
-        link
-          .attr('x1', (item) => (item.source as GraphNode).x!)
-          .attr('y1', (item) => (item.source as GraphNode).y!)
-          .attr('x2', (item) => (item.target as GraphNode).x!)
-          .attr('y2', (item) => (item.target as GraphNode).y!);
+        link.each(function (item) {
+          const ends = endOf(item);
+          this.setAttribute('x1', String(ends.x1));
+          this.setAttribute('y1', String(ends.y1));
+          this.setAttribute('x2', String(ends.x2));
+          this.setAttribute('y2', String(ends.y2));
+        });
         edgeHit
           .attr('x1', (item) => (item.source as GraphNode).x!)
           .attr('y1', (item) => (item.source as GraphNode).y!)
@@ -831,6 +903,11 @@ const config = {
       }
 
       function applyHighlight() {
+        highlightClasses();
+        paintArrows();
+      }
+
+      function highlightClasses() {
         const focus: Highlight = previewed ?? (selected ? { node: selected } : null);
         if (!focus) {
           node.classed('is-dim', false).classed('is-active', false).classed('is-near', false);
@@ -1136,7 +1213,13 @@ const config = {
           }
         } else {
           document.getElementById('panel-kind')!.textContent = config.filmLabel;
-          document.getElementById('panel-kicker')!.textContent = `${current.year} · ${current.director}`;
+          document.getElementById('panel-kicker')!.textContent = [
+            current.year,
+            current.director,
+            current.citedBy > 0 ? config.citedBy.replace('{n}', String(current.citedBy)) : '',
+          ]
+            .filter(Boolean)
+            .join(' · ');
           document.getElementById('panel-desc')!.textContent = `“${current.logline}”`;
           setTags(current.tags);
           if (current.frame) visual.style.backgroundImage = `url("${current.frame}")`;
@@ -1152,24 +1235,35 @@ const config = {
           });
           relationTotal = 1;
 
-          // Written ideas first: they are the notebook's own connections.
-          const ideas = relatedLinks(current.id).filter((item) => item.type === 'idea');
-          if (ideas.length > 0) addHeading(config.ideasGroup);
-          for (const relation of ideas) {
-            const otherId = idOf(relation.source) === current.id ? idOf(relation.target) : idOf(relation.source);
-            const other = nodeById.get(otherId);
-            if (!other) continue;
-            addRelation({
-              nodeId: other.id,
-              title: other.title,
-              detail: relation.note,
-              href: other.kind === 'film'
-                ? `${config.filmsBase}${other.slug}/`
-                : `${config.directorsBase}${other.slug}/`,
-              type: 'idea',
-            });
-            relationTotal += 1;
+          // Written ideas first: they are the notebook's own connections. What this study says
+          // about other films, then what other studies say about this one, each with its note.
+          const notes = relatedLinks(current.id)
+            .filter((item) => item.type === 'idea')
+            .flatMap((item) => item.notes ?? []);
+          const sections = [
+            { heading: config.outgoing, entries: notes.filter((item) => item.from === current.id), other: 'to' as const },
+            { heading: config.incoming, entries: notes.filter((item) => item.to === current.id), other: 'from' as const },
+          ];
+          const neighbors = new Set<string>();
+          for (const section of sections) {
+            if (section.entries.length === 0) continue;
+            addHeading(section.heading);
+            for (const entry of section.entries) {
+              const other = nodeById.get(entry[section.other]);
+              if (!other) continue;
+              neighbors.add(other.id);
+              addRelation({
+                nodeId: other.id,
+                title: other.title,
+                detail: entry.note,
+                href: other.kind === 'film'
+                  ? `${config.filmsBase}${other.slug}/`
+                  : `${config.directorsBase}${other.slug}/`,
+                type: 'idea',
+              });
+            }
           }
+          relationTotal += neighbors.size;
 
           // Then shared themes, one group per tag; each one can be followed as a thread.
           const groups = [...new Set(current.tags)]
@@ -1403,12 +1497,15 @@ const config = {
       function previewEdge(item: Link, event: PointerEvent) {
         previewed = { edge: item };
         applyHighlight();
+        // One block per direction: "A → B" with A's note, and the reverse for a mutual pair.
         tooltip.replaceChildren(
-          tooltipText(
-            'map-tooltip-kicker',
-            `${(item.source as GraphNode).title} ↔ ${(item.target as GraphNode).title}`
-          ),
-          tooltipText('map-tooltip-note', item.note)
+          ...(item.notes ?? []).flatMap((entry) => [
+            tooltipText(
+              'map-tooltip-kicker',
+              `${nodeById.get(entry.from)?.title ?? ''} → ${nodeById.get(entry.to)?.title ?? ''}`
+            ),
+            tooltipText('map-tooltip-note', entry.note),
+          ])
         );
         tooltip.classList.add('is-edge');
         tooltipAnchor = null;
@@ -1568,6 +1665,7 @@ const config = {
   .map-tooltip :global(.map-tooltip-kicker) { color: var(--accent); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; line-height: 1.35; text-transform: uppercase; }
   .map-tooltip :global(.map-tooltip-title) { font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.2; text-transform: uppercase; }
   .map-tooltip :global(.map-tooltip-meta) { color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; line-height: 1.4; }
+  .map-tooltip :global(.map-tooltip-note + .map-tooltip-kicker) { margin-top: 0.45rem; border-top: 1px solid var(--border); padding-top: 0.55rem; }
   .map-tooltip :global(.map-tooltip-note) { color: var(--text-soft); font-family: var(--font-serif); font-size: 0.9rem; font-style: italic; line-height: 1.5; }
   @media (prefers-reduced-motion: reduce) { .map-tooltip { transition: none; } }
   .map-zoom { position: absolute; right: 1.2rem; bottom: 1.2rem; z-index: 2; display: grid; border: 1px solid var(--border); background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(10px); }
@@ -1674,6 +1772,9 @@ const config = {
   #graph .edge-label rect { fill: rgba(8, 8, 7, 0.94); stroke: var(--border); stroke-width: 1; }
   #graph .edge-label text { fill: var(--accent); font-family: var(--font-mono); font-size: 7px; letter-spacing: 0.11em; text-anchor: middle; text-transform: uppercase; }
   #graph .edge-label-membership text { fill: var(--text-soft); }
+  #graph .arrow path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
+  #graph .arrow-idea path { stroke: var(--accent-strong); }
+  #graph .arrow-idea-hot path { stroke: var(--accent); stroke-width: 1.8; }
   #graph .edge-hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: help; }
   #graph .edge-hit.is-off { pointer-events: none; }
   #graph .node { transition: opacity 0.2s ease; }

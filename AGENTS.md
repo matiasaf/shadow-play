@@ -52,8 +52,10 @@ Antes de editar:
 - `src/data/streaming.json` es generado por `npm run streaming:update`; correcciones manuales
   van en `src/data/streaming.overrides.json`. No ejecutes el refresh sin autorización y
   `TMDB_API_TOKEN`; conservá la atribución a JustWatch.
-- El mapa deduplica enlaces explícitos y de director, en ese orden; los temas se muestran como
-  hilos por tag, no como enlaces de a pares. `FilmView` sólo muestra las conexiones declaradas
+- El mapa deduplica enlaces explícitos y de director, en ese orden. Los enlaces explícitos son
+  uno por par de películas, pero conservan la dirección y las notas de ambos lados (un par
+  declarado desde las dos fichas muestra las dos notas). Los temas se muestran como hilos por
+  tag, no como enlaces de a pares. `FilmView` sólo muestra las conexiones declaradas
   por la ficha actual.
 - La voz editorial es estudio crítico en primera persona: inglés neutro y español rioplatense.
 - Para agregar una película o un frame, seguí `.agents/skills/add-film/SKILL.md`.
