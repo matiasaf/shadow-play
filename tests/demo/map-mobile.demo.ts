@@ -34,8 +34,20 @@ test('map mobile', async ({ page, pause }) => {
 
   // One finger over the map scrolls the page, and the first swipe explains two fingers.
   const cdp = await page.context().newCDPSession(page);
-  const swipe = (y: number, yDistance: number) =>
-    cdp.send('Input.synthesizeScrollGesture', { x: 120, y, yDistance, gestureSourceType: 'touch', speed: 500 });
+  // Raw touch events: `Input.synthesizeScrollGesture` never settles on Linux CI.
+  const swipe = async (y: number, yDistance: number) => {
+    const x = 120;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    const steps = 24;
+    for (let step = 1; step <= steps; step++) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y: Math.round(y + (yDistance * step) / steps) }],
+      });
+      await page.waitForTimeout(20);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
   await swipe(620, -260);
   await pause(1400);
   await swipe(320, 260);
