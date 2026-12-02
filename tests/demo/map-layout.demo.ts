@@ -1,13 +1,12 @@
 import { expect, test } from './fixtures';
 
-// The map opens framed, zooms with its own controls and "Reset view" brings a dragged
-// film back to its place. Recorded as demos/map-layout.{mp4,gif}.
+// The map opens framed on "Where to start", zooms with its own controls and "Reset view"
+// brings a dragged film back to its place. Recorded as demos/map-layout.{mp4,gif}.
 test('map layout', async ({ page, pause }) => {
   await page.goto('/map/');
   await expect(page.locator('#map-workspace')).toHaveAttribute('data-map-ready', 'true');
   await page.getByRole('button', { name: 'Maximize map' }).click();
   await expect(page.locator('#map-workspace')).toHaveClass(/is-expanded/);
-  await page.locator('#panel-close').click();
   await pause(1200);
 
   const zoomIn = page.getByRole('button', { name: 'Zoom in' });
