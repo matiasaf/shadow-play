@@ -648,3 +648,60 @@ test.describe('map list view', () => {
     });
   });
 });
+
+test.describe('map card size', () => {
+  type GraphFilm = { id: string; kind: string; citedBy: number };
+
+  const filmsByCitations = (page: Page) =>
+    page.evaluate(() =>
+      (JSON.parse(document.getElementById('graph-data')!.textContent!).nodes as GraphFilm[])
+        .filter((item) => item.kind === 'film')
+        .sort((a, b) => b.citedBy - a.citedBy)
+    );
+
+  const bodyScale = async (page: Page, id: string) => {
+    const transform = await page.locator(`#graph .node[data-id="${id}"] .node-body`).getAttribute('transform');
+    return Number(/scale\(([^)]+)\)/.exec(transform ?? '')?.[1] ?? 1);
+  };
+
+  test('follows the citation tiers', async ({ page }) => {
+    await openMap(page);
+    const films = await filmsByCitations(page);
+    const tier = (count: number) => (count >= 7 ? 1.4 : count >= 4 ? 1.25 : count >= 2 ? 1.12 : 1);
+    expect(await bodyScale(page, films[0]!.id)).toBeGreaterThan(1);
+    expect(films.at(-1)!.citedBy).toBe(0);
+    for (const film of films) expect(await bodyScale(page, film.id), film.id).toBe(tier(film.citedBy));
+    await expect(page.locator('.map-stage-label')).toContainText('Size = times cited');
+  });
+
+  test('the tooltip says how often a film is cited', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openMap(page, '/es/map/');
+    const [film] = await filmsByCitations(page);
+    await page.locator(`#graph .node[data-id="${film!.id}"]`).hover();
+    await expect(page.locator('#map-tooltip')).toContainText(`citada por ${film!.citedBy}`);
+    await expect(page.locator('.map-stage-label')).toContainText('Tamaño = veces citada');
+  });
+
+  test('cards do not overlap', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openMap(page);
+    const overlaps = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('#graph .node-film')].map((node) => ({
+        id: node.getAttribute('data-id'),
+        box: node.querySelector('.film-card')!.getBoundingClientRect(),
+      }));
+      return cards.flatMap((a, index) =>
+        cards
+          .slice(index + 1)
+          .filter(
+            (b) =>
+              Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 4 &&
+              Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 4
+          )
+          .map((b) => `${a.id} / ${b.id}`)
+      );
+    });
+    expect(overlaps).toEqual([]);
+  });
+});
