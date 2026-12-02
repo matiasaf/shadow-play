@@ -16,6 +16,8 @@ connections:
     note: 'Dos relatos de crimen donde el delincuente y el hombre de la ley se reconocen como espejo: el oficio y el deseo empujan a los protagonistas hacia su propia perdición.'
   - slug: 'no-country-for-old-men'
     note: 'Las dos construyen su arquitectura alrededor de la persecución —cazador y cazado como espejo—, pero llegan a conclusiones opuestas. Hanna y McCauley son casi pares que se respetan el oficio a través de la línea; Bell y Chigurh nunca comparten un encuadre. Heat es un mundo donde la violencia tiene gramática que dos profesionales pueden acordar; No Country, uno donde no la tiene —y el policía que no puede leerla se retira en desconcierto.'
+  - slug: 'inside-man'
+    note: "Dos duelos entre profesionales que se ven mejor de lo que los ve cualquiera a su alrededor. Hanna y McCauley necesitan una mesa y un café para reconocerse como espejo; Frazier y Russell lo hacen por teléfono, en una recorrida por el banco y en un choque en la puerta. Mann convierte ese reconocimiento en condena a muerte. Lee, en un pase de manos: el ladrón le deja el caso en el bolsillo al policía."
 draft: false
 ---
 

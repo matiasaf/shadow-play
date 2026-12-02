@@ -25,6 +25,8 @@ connections:
     note: 'Dos atracos filmados como ingeniería: la banda profesional, el plan cronometrado al segundo y la falla humana que ningún plano puede prever. Mann hereda de Kubrick la idea de que el golpe es una máquina y los hombres, su pieza más débil.'
   - slug: 'double-indemnity'
     note: 'El noir como ruina anunciada: un plan meticuloso para vencer al sistema, deshecho por la codicia y una mujer fatal. Las dos películas saben que el plan estaba perdido antes de empezar.'
+  - slug: 'inside-man'
+    note: "La respuesta de Kubrick al plan perfecto es una valija que se abre de golpe; la de Lee, un hombre que se sienta detrás de una pared y espera. Johnny Clay necesita que cada minuto le obedezca, y alcanza un perrito para arruinarlo. Dalton Russell cuenta con los errores ajenos y los vuelve su fuga. Entre una película y otra, el golpe deja de ser una guerra contra el azar y pasa a ser una manera de usarlo."
 draft: false
 ---
 

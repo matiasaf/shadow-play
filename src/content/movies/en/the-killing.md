@@ -25,6 +25,8 @@ connections:
     note: 'Two heists filmed as engineering: the professional crew, the plan timed to the second, and the human flaw that no blueprint can account for. Mann inherits from Kubrick the idea that the score is a machine and the men its weakest parts.'
   - slug: 'double-indemnity'
     note: 'Noir as foretold ruin: a meticulous scheme to beat the system undone by greed and a fatal woman. Both films know the plan was lost before it began.'
+  - slug: 'inside-man'
+    note: "Kubrick's answer to the perfect plan is a suitcase that bursts open; Lee's is a man who sits behind a wall and waits. Johnny Clay needs every minute to obey him, and one little dog is enough to ruin it. Dalton Russell plans for other people's errors and makes them his getaway. Between the two films the heist stops being a war on chance and becomes a way of using it."
 draft: false
 ---
 
