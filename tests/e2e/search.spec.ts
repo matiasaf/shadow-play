@@ -88,14 +88,14 @@ test('a director query links to the director page', async ({ page }) => {
 test('a watchlist title links to its entry on Up Next', async ({ page }) => {
   await page.goto('/');
   await trigger(page).click();
-  await input(page).fill('inside man');
+  await input(page).fill('sunset boulevard');
 
   const first = options(page).first();
   await expect(first).toContainText('Up next');
-  await expect(first.locator('a')).toHaveAttribute('href', '/up-next/#inside-man');
+  await expect(first.locator('a')).toHaveAttribute('href', '/up-next/#sunset-boulevard');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/up-next\/#inside-man$/);
-  await expect(page.locator('#inside-man')).toBeVisible();
+  await expect(page).toHaveURL(/\/up-next\/#sunset-boulevard$/);
+  await expect(page.locator('#sunset-boulevard')).toBeVisible();
 });
 
 test('a query with no match shows the empty message', async ({ page }) => {
