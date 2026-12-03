@@ -14,6 +14,8 @@ tags: ['western', 'oficio', 'amistad', 'masculinidad', 'redención', 'asedio']
 connections:
   - slug: 'heat'
     note: 'El oficio como identidad nace acá: el grupo de profesionales de Hawks que se mide por cómo hace su trabajo es el ancestro directo de Hanna y McCauley. Mann hereda la ética y le saca la calidez: donde en Río Bravo el oficio construye una familia, en Heat la devora.'
+  - slug: 'once-upon-a-time-in-hollywood'
+    note: 'La ética del western de Hawks, vista desde la televisión que la gastó. Dude recupera el orgullo haciendo su trabajo; Rick, actuando bien a un hombre de western. La amistad llega intacta, aunque uno de los amigos esté a sueldo del otro.'
 draft: false
 ---
 
