@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "check": "astro check",
     "preview": "astro preview",
     "check:content": "node scripts/check-content.mjs",
     "streaming:update": "node scripts/update-streaming.mjs",
@@ -25,8 +26,10 @@
     "d3": "^7.9.0"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@playwright/test": "^1.61.1",
     "@types/d3": "^7.4.3",
-    "@types/node": "^22.20.7"
+    "@types/node": "^22.20.7",
+    "typescript": "^6.0.3"
   }
 }
