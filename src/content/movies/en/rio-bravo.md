@@ -14,6 +14,8 @@ tags: ['western', 'craft', 'friendship', 'masculinity', 'redemption', 'siege']
 connections:
   - slug: 'heat'
     note: 'Craft as identity is born here: Hawks'' group of professionals who measure themselves by how they do the job is the direct ancestor of Hanna and McCauley. Mann inherits the ethic and strips out the warmth: where in Rio Bravo the craft builds a family, in Heat it devours one.'
+  - slug: 'once-upon-a-time-in-hollywood'
+    note: 'Hawks'' western ethic, seen from the television set that wore it out. Dude regains his pride by doing the job; Rick regains his by playing a man in a western well. The friendship survives intact, even when one of the friends is on the other''s payroll.'
 draft: false
 ---
 

@@ -22,6 +22,8 @@ connections:
     note: "Dos retratos Coen de un intelectual judío atrapado dentro de fuerzas que no le hablan. Barton ruega 'te voy a mostrar la vida de la mente' a un mundo en llamas; Larry ruega 'yo no hice nada' a un Dios que le contesta con un tornado. Las dos encierran a un hombre que piensa en una pesadilla cerrada y le niegan la explicación que está seguro de que le deben."
   - slug: 'lost-highway'
     note: 'Dos películas donde el interior de un hombre deja de describirse y pasa a construirse. El Hotel Earle se despega y transpira alrededor de la cabeza trabada de Barton hasta que la mujer del cuadro se sale de su marco; la casa de los Madison se traga sus propios pasillos en negro hasta que un desconocido con una camarita está en dos lugares a la vez. Ninguno de los dos directores va a explicar la filtración entre mente y mundo, y los dos tienen razón: nombrarla convertiría una aparición en un diagnóstico.'
+  - slug: 'once-upon-a-time-in-hollywood'
+    note: 'Hollywood con un trabajador al lado del artista. Barton nunca escucha las historias de Charlie; Rick le debe a Cliff las caídas, los mandados y al final la vida. Las dos esconden a un posible asesino detrás de la calidez de ese hombre, pero solo los Coen obligan al artista a mirar.'
 videos:
   - platform: 'youtube'
     title: 'Análisis de Barton Fink'
