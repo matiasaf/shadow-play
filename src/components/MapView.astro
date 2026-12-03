@@ -4,7 +4,7 @@ import { useTranslations, localizePath, type Lang } from '../i18n/ui';
 import { getMovies, slugOf } from '../lib/movies';
 import { directorSlug, getDirectors, obsessionsOf } from '../lib/directors';
 import { themeHref } from '../lib/format';
-import { forceCollide, forceCenter, forceLink, forceManyBody, forceSimulation, type SimulationNodeDatum } from 'd3';
+import { forceCollide, forceCenter, forceLink, forceManyBody, forceSimulation, forceY, scaleLinear, type SimulationNodeDatum } from 'd3';
 
 interface Props {
   lang: Lang;
@@ -151,6 +151,112 @@ function computeLayout(
 const allNodes = [...directorNodes, ...filmNodes];
 const allLinks = [...membershipLinks, ...relationLinks.values()];
 const positions = computeLayout(allNodes, allLinks, LAYOUT);
+
+// The chronological layout: x is the year (a director sits at the median year of their films)
+// and only y is free. Films stack under a band of directors; with x fixed, overlaps are solved
+// vertically by card size, which packs far tighter than the constellation's round collisions.
+const TIMELINE = { width: 2400, height: 1100, left: 120, right: 2280, band: 160 };
+
+function computeTimeline() {
+  const years = filmNodes.map((film) => film.year);
+  const minYear = Math.min(...years);
+  const maxYear = Math.max(...years);
+  const x = scaleLinear([minYear - 2, maxYear + 2], [TIMELINE.left, TIMELINE.right]);
+  const yearOf = new Map(filmNodes.map((film) => [film.id, film.year]));
+  const median = (values: number[]) => {
+    const sorted = [...values].sort((a, b) => a - b);
+    const middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+  };
+  // Half sizes to keep clear: film cards leave room for their year label.
+  const filmItem = (film: (typeof filmNodes)[number]) => ({
+    id: film.id,
+    kind: 'film' as const,
+    fx: x(film.year),
+    halfW: 56 * film.scale + 6,
+    halfH: 42 * film.scale + 15,
+    top: TIMELINE.band + 76 + 60 + 42 * film.scale,
+    startY: 350 + (hashId(film.id) % 600),
+  });
+  const directorItem = (director: (typeof directorNodes)[number]) => ({
+    id: director.id,
+    kind: 'director' as const,
+    fx: x(median(director.filmIds.map((id) => yearOf.get(id)!))),
+    halfW: 64,
+    halfH: 64,
+    top: -Infinity,
+    startY: TIMELINE.band,
+  });
+  const items = [...directorNodes.map(directorItem), ...filmNodes.map(filmItem)]
+    .map((item) => ({ ...item, x: item.fx, y: item.startY, vy: 0 }))
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  const memberships = membershipLinks
+    .map(({ source, target }) => ({ source, target }))
+    .sort((a, b) => (`${a.source}>${a.target}` < `${b.source}>${b.target}` ? -1 : 1));
+
+  const stack = () => {
+    for (let pass = 0; pass < 4; pass++) {
+      for (let i = 0; i < items.length; i++) {
+        for (let j = 0; j < i; j++) {
+          const a = items[i]!;
+          const b = items[j]!;
+          if (a.kind !== b.kind || Math.abs(a.fx - b.fx) >= a.halfW + b.halfW) continue;
+          const dy = b.y - a.y;
+          const overlap = a.halfH + b.halfH - Math.abs(dy);
+          if (overlap <= 0) continue;
+          const shift = ((dy < 0 ? -1 : 1) * overlap) / 2;
+          a.y -= shift;
+          b.y += shift;
+        }
+      }
+      for (const item of items) {
+        item.y = item.kind === 'director' ? Math.min(item.y, TIMELINE.band) : Math.max(item.y, item.top);
+      }
+    }
+  };
+  type TimelineItem = (typeof items)[number];
+  forceSimulation<TimelineItem>(items)
+    .force(
+      'link',
+      forceLink<TimelineItem, (typeof memberships)[number]>(memberships)
+        .id((item) => item.id)
+        .distance(145)
+        .strength(0.2)
+    )
+    .force(
+      'y',
+      forceY<TimelineItem>((item) => (item.kind === 'director' ? TIMELINE.band : TIMELINE.height / 2)).strength((item) =>
+        item.kind === 'director' ? 0.6 : 0.05
+      )
+    )
+    .force('stack', stack)
+    .stop()
+    .tick(400);
+
+  const firstDecade = Math.floor(minYear / 10) * 10;
+  const lastDecade = Math.floor(maxYear / 10) * 10;
+  const decades = [];
+  for (let decade = firstDecade; decade <= lastDecade; decade += 10) {
+    decades.push({
+      decade,
+      x: Math.round(Math.max(TIMELINE.left, x(decade))),
+      from: Math.round(decade === firstDecade ? TIMELINE.left : x(decade)),
+      to: Math.round(decade === lastDecade ? TIMELINE.right : x(decade + 10)),
+    });
+  }
+  return {
+    positions: new Map(items.map((item) => [item.id, { tx: Math.round(item.x), ty: Math.round(item.y) }])),
+    axis: {
+      left: TIMELINE.left,
+      right: TIMELINE.right,
+      top: Math.round(Math.min(...items.map((item) => item.y - item.halfH)) - 40),
+      y: Math.round(Math.max(...items.map((item) => item.y + item.halfH)) + 50),
+      decades,
+    },
+  };
+}
+
+const timeline = computeTimeline();
 // Tags shared by two or more films, each with its films in chronological order. The panel
 // groups a film's themes by these tags, and the theme picker draws one as a thread.
 const filmsByTag = new Map<string, typeof filmNodes>();
@@ -171,9 +277,10 @@ const tagIndex: Record<string, string[]> = Object.fromEntries(
 );
 
 const graph = {
-  nodes: allNodes.map((item) => ({ ...item, ...positions.get(item.id)! })),
+  nodes: allNodes.map((item) => ({ ...item, ...positions.get(item.id)!, ...timeline.positions.get(item.id)! })),
   links: allLinks,
   tags: tagIndex,
+  axis: timeline.axis,
 };
 const ideaCount = relationLinks.size;
 // Picker options: biggest threads first.
@@ -247,6 +354,7 @@ const config = {
   copyLink: t('map.copyLink'),
   twoFingers: t('map.twoFingers'),
   copied: t('map.copied'),
+  decade: t('map.decade'),
   suggestions,
 };
 ---
@@ -290,6 +398,10 @@ const config = {
         </div>
       </div>
       <div class="layer-controls">
+        <div class="map-mode" role="group" aria-label={t('map.modeLabel')}>
+          <button type="button" data-mode="constellation" aria-pressed="true">{t('map.modeConstellation')}</button>
+          <button type="button" data-mode="timeline" aria-pressed="false">{t('map.modeTimeline')}</button>
+        </div>
         <button class="layer-button is-active" type="button" data-layer="idea" aria-pressed="true">
           <i class="legend-line idea"></i><span>{t('map.ideas')}</span><b>{String(ideaCount).padStart(2, '0')}</b>
         </button>
@@ -497,6 +609,8 @@ const config = {
       frame: string | null;
       citedBy: number;
       scale: number;
+      tx: number;
+      ty: number;
       x?: number;
       y?: number;
       fx?: number | null;
@@ -510,6 +624,8 @@ const config = {
       worldview: string;
       obsessions: string[];
       filmIds: string[];
+      tx: number;
+      ty: number;
       x?: number;
       y?: number;
       fx?: number | null;
@@ -535,6 +651,13 @@ const config = {
         nodes: GraphNode[];
         links: Link[];
         tags: Record<string, string[]>;
+        axis: {
+          left: number;
+          right: number;
+          top: number;
+          y: number;
+          decades: { decade: number; x: number; from: number; to: number }[];
+        };
       };
       const config = JSON.parse(configEl.textContent || '{}') as {
         filmsBase: string;
@@ -568,6 +691,7 @@ const config = {
         placeholderDesc: string;
         copyLink: string;
         copied: string;
+        decade: string;
         suggestions: { kicker: string; title: string; id?: string; tag?: string }[];
       };
       const svgEl = document.getElementById('graph') as unknown as SVGSVGElement;
@@ -640,6 +764,8 @@ const config = {
         .on('zoom', (event) => {
           if (event.sourceEvent) userMoved = true;
           container.attr('transform', event.transform.toString());
+          // Axis labels keep their size on screen at any zoom.
+          container.style('--zoom', String(event.transform.k));
           if (tooltipAnchor) placeTooltip(tooltipAnchor.getBoundingClientRect());
         })
         .on('end', () => {
@@ -654,6 +780,37 @@ const config = {
         item.source = nodeById.get(idOf(item.source))!;
         item.target = nodeById.get(idOf(item.target))!;
       }
+
+      // Decade bands and the year axis of the chronological mode, under everything else.
+      const axis = graph.axis;
+      const timeAxis = container.append('g').attr('class', 'time-axis').attr('aria-hidden', 'true');
+      timeAxis
+        .selectAll('rect')
+        .data(axis.decades)
+        .join('rect')
+        .attr('class', (_, index) => `decade-band${index % 2 ? ' is-odd' : ''}`)
+        .attr('x', (item) => item.from)
+        .attr('y', axis.top)
+        .attr('width', (item) => item.to - item.from)
+        .attr('height', axis.y - axis.top);
+      timeAxis
+        .append('line')
+        .attr('class', 'time-baseline')
+        .attr('x1', axis.left)
+        .attr('x2', axis.right)
+        .attr('y1', axis.y)
+        .attr('y2', axis.y);
+      const decadeTick = timeAxis
+        .selectAll('g')
+        .data(axis.decades)
+        .join('g')
+        .attr('class', 'decade-tick')
+        .attr('transform', (item) => `translate(${item.x},${axis.y})`);
+      decadeTick.append('line').attr('y2', 14);
+      decadeTick
+        .append('text')
+        .attr('dy', '1.6em')
+        .text((item) => config.decade.replace('{n}', String(item.decade)));
 
       const link = container
         .append('g')
@@ -905,10 +1062,73 @@ const config = {
         .alpha(0);
       render();
 
+      // Constellation or chronology. Both layouts come from the build; switching moves every
+      // node between them through the same renderer, so edges and threads follow.
+      type Mode = 'constellation' | 'timeline';
+      let mode: Mode = 'constellation';
+      let morph: d3.Timer | null = null;
+      const placeOf = (item: GraphNode) =>
+        mode === 'timeline' ? { x: item.tx, y: item.ty } : home.get(item.id)!;
+      // Where a node is heading: framing a moving map must not use its halfway positions.
+      const restOf = (item: GraphNode) => (morph ? placeOf(item) : { x: item.x!, y: item.y! });
+      const stopMotion = () => {
+        morph?.stop();
+        morph = null;
+        simulation.stop().alphaTarget(0).alpha(0);
+      };
+      const settle = () => {
+        stopMotion();
+        for (const item of nodes) {
+          Object.assign(item, placeOf(item), { vx: 0, vy: 0, fx: null, fy: null });
+        }
+        render();
+        workspace.dataset.mapMode = mode;
+      };
+      function setMode(next: Mode, animate = true) {
+        if (next === mode) return;
+        stopMotion();
+        endPreview();
+        mode = next;
+        workspace.classList.toggle('is-timeline', next === 'timeline');
+        for (const button of workspace.querySelectorAll<HTMLButtonElement>('[data-mode]')) {
+          button.setAttribute('aria-pressed', String(button.dataset.mode === next));
+        }
+        const duration = animate ? motion(700) : 0;
+        if (duration === 0) {
+          settle();
+        } else {
+          const from = new Map(nodes.map((item) => [item.id, { x: item.x!, y: item.y! }]));
+          morph = d3.timer((elapsed) => {
+            if (elapsed >= duration) {
+              settle();
+              return;
+            }
+            const progress = d3.easeCubicInOut(elapsed / duration);
+            for (const item of nodes) {
+              const start = from.get(item.id)!;
+              const end = placeOf(item);
+              item.x = start.x + (end.x - start.x) * progress;
+              item.y = start.y + (end.y - start.y) * progress;
+            }
+            render();
+          });
+        }
+        fitView(animate);
+        writeState();
+      }
+      for (const button of workspace.querySelectorAll<HTMLButtonElement>('[data-mode]')) {
+        button.addEventListener('click', () => {
+          if (view === 'list') return;
+          setMode(button.dataset.mode === 'timeline' ? 'timeline' : 'constellation');
+        });
+      }
+
       node.call(
         d3
           .drag<SVGGElement, GraphNode>()
           .filter((event) => {
+            // Years are fixed, and a morph owns the positions while it runs.
+            if (mode === 'timeline' || morph) return false;
             // Outside the maximized view a finger never drags a node, so a swipe scrolls the
             // page and a second finger reaches the pinch zoom instead of a node.
             if (!isExpanded() && 'touches' in event) return false;
@@ -943,9 +1163,10 @@ const config = {
 
       function focusNode(item: GraphNode | undefined) {
         if (!item || typeof item.x !== 'number' || typeof item.y !== 'number') return;
+        const place = restOf(item);
         const scale = width < 620 ? 0.72 : 0.92;
         const transform = d3.zoomIdentity
-          .translate(width / 2 - item.x * scale, height / 2 - item.y * scale)
+          .translate(width / 2 - place.x * scale, height / 2 - place.y * scale)
           .scale(scale);
         applyTransform(transform, motion(500));
       }
@@ -959,17 +1180,26 @@ const config = {
         let maxX = -Infinity;
         let maxY = -Infinity;
         for (const item of framed) {
+          const place = restOf(item);
           const halfW = item.kind === 'director' ? 76 : (filmSize.width / 2 + 5) * item.scale;
           const top = item.kind === 'director' ? 76 : (filmSize.height / 2) * item.scale;
           const bottom = item.kind === 'director' ? 76 : (filmSize.height / 2) * item.scale + 22;
-          minX = Math.min(minX, item.x! - halfW);
-          maxX = Math.max(maxX, item.x! + halfW);
-          minY = Math.min(minY, item.y! - top);
-          maxY = Math.max(maxY, item.y! + bottom);
+          minX = Math.min(minX, place.x - halfW);
+          maxX = Math.max(maxX, place.x + halfW);
+          minY = Math.min(minY, place.y - top);
+          maxY = Math.max(maxY, place.y + bottom);
+        }
+        if (mode === 'timeline' && framed === nodes) {
+          minX = Math.min(minX, axis.left);
+          maxX = Math.max(maxX, axis.right);
+          maxY = Math.max(maxY, axis.y + 90);
         }
         const boxWidth = maxX - minX;
         const boxHeight = maxY - minY;
-        const fitScale = Math.min(width / boxWidth, height / boxHeight) * 0.92;
+        // The year axis sits at the bottom: keep it clear of the hints and the zoom buttons.
+        const reserved = mode === 'timeline' && framed === nodes ? (width < 620 ? 84 : 56) : 0;
+        const fitHeight = height - reserved;
+        const fitScale = Math.min(width / boxWidth, fitHeight / boxHeight) * 0.92;
         if (framed !== nodes) {
           // A short thread should not zoom in past a comfortable reading size.
           const [minScale] = zoomBehavior.scaleExtent();
@@ -986,24 +1216,14 @@ const config = {
         zoomBehavior.scaleExtent([Math.min(MIN_SCALE, fitScale * 0.6), MAX_SCALE]);
         const scale = Math.min(fitScale, MAX_SCALE);
         const transform = d3.zoomIdentity
-          .translate(width / 2 - ((minX + maxX) / 2) * scale, height / 2 - ((minY + maxY) / 2) * scale)
+          .translate(width / 2 - ((minX + maxX) / 2) * scale, fitHeight / 2 - ((minY + maxY) / 2) * scale)
           .scale(scale);
         applyTransform(transform, animate ? motion(500) : 0);
         userMoved = false;
       }
 
       function resetView() {
-        simulation.stop().alphaTarget(0).alpha(0);
-        for (const item of nodes) {
-          const position = home.get(item.id)!;
-          item.x = position.x;
-          item.y = position.y;
-          item.vx = 0;
-          item.vy = 0;
-          item.fx = null;
-          item.fy = null;
-        }
-        render();
+        settle();
         fitView(true);
       }
 
@@ -1448,9 +1668,8 @@ const config = {
 
       // The map's state lives in the URL so it survives a reload and can be shared:
       // the selection in the hash (#film:<slug> / #director:<slug>, the format the director
-      // page links to), and only non-default options in the query (?view=list, ?ideas=0,
-      // ?tag=<tag>).
-      // Other params are kept, so later options (?view=, ?mode=) can join the same pair.
+      // page links to), and only non-default options in the query (?view=list,
+      // ?mode=timeline, ?ideas=0, ?tag=<tag>). Other params are kept.
       let applyingState = false;
       function writeState() {
         if (applyingState) return;
@@ -1458,7 +1677,9 @@ const config = {
         params.delete('ideas');
         params.delete('tag');
         params.delete('view');
+        params.delete('mode');
         if (view === 'list') params.set('view', 'list');
+        if (mode === 'timeline') params.set('mode', 'timeline');
         if (!activeLayers.has('idea')) params.set('ideas', '0');
         if (activeTag) params.set('tag', activeTag);
         const query = params.toString();
@@ -1475,6 +1696,7 @@ const config = {
         const tag = params.get('tag');
         applyingState = true;
         setView(params.get('view') === 'list' ? 'list' : 'map');
+        setMode(params.get('mode') === 'timeline' ? 'timeline' : 'constellation', !onLoad);
         setLayer('idea', params.get('ideas') !== '0');
         setTag(tag, target ? false : onLoad ? 'instant' : true);
         select(target?.id ?? null, Boolean(target) && !onLoad);
@@ -1495,7 +1717,7 @@ const config = {
       const mapShell = workspace.querySelector<HTMLElement>('.map-shell')!;
       const mapList = document.getElementById('map-list')!;
       const mapOnlyControls = [
-        ...workspace.querySelectorAll<HTMLElement>('[data-layer], #map-reset, #map-expand'),
+        ...workspace.querySelectorAll<HTMLElement>('[data-layer], [data-mode], #map-reset, #map-expand'),
       ];
       function setView(next: 'map' | 'list') {
         if (next === 'list' && workspace.classList.contains('is-expanded')) setExpanded(false);
@@ -1857,6 +2079,7 @@ const config = {
 
       const resizeObserver = new ResizeObserver(resizeGraph);
       resizeObserver.observe(svgEl);
+      workspace.dataset.mapMode = mode;
       workspace.dataset.mapReady = 'true';
     }
   </script>
@@ -1872,7 +2095,7 @@ const config = {
   .map-stats dt { color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; }
   .map-stats dd { color: var(--accent); font-family: var(--font-serif); font-size: 2.2rem; font-weight: 700; line-height: 1; }
   .map-wrap { padding-bottom: 5rem; }
-  .map-toolbar { display: grid; grid-template-columns: minmax(14rem, 0.85fr) auto minmax(24rem, 0.9fr); align-items: stretch; border: 1px solid var(--border); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; background: rgba(17, 16, 14, 0.86); overflow: hidden; }
+  .map-toolbar { display: grid; grid-template-columns: minmax(14rem, 1fr) auto; align-items: stretch; border: 1px solid var(--border); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; background: rgba(17, 16, 14, 0.86); overflow: hidden; }
   .map-toolbar-copy { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.2rem; min-width: 0; }
   .map-toolbar-copy > div { display: grid; gap: 0.1rem; }
   .map-toolbar-index { display: grid; place-items: center; width: 2.35rem; height: 2.35rem; border: 1px solid var(--accent-muted); color: var(--accent); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.15em; }
@@ -1909,6 +2132,12 @@ const config = {
   .map-list-links a { font-family: var(--font-serif); font-size: 0.98rem; line-height: 1.5; }
   .map-list-links p { grid-column: 2; color: var(--text-soft); font-size: 0.82rem; line-height: 1.55; }
   .layer-controls { display: flex; }
+  .map-mode { display: grid; border-left: 1px solid var(--border); }
+  .map-mode button { border: 0; padding: 0.5rem 0.9rem; background: transparent; color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-align: left; text-transform: uppercase; cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
+  .map-mode button + button { border-top: 1px solid var(--border); }
+  .map-mode button[aria-pressed='true'] { background: rgba(244, 208, 138, 0.1); color: var(--accent); }
+  .map-mode button:hover { color: var(--text); }
+  @media (max-width: 760px) { .layer-controls .map-mode { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); border-left: 0; } .layer-controls .map-mode button { min-height: 2.75rem; text-align: center; } .layer-controls .map-mode button + button { border-top: 0; border-left: 1px solid var(--border); } }
   .layer-button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.65rem; align-items: center; min-width: 12rem; border: 0; border-left: 1px solid var(--border); padding: 0.8rem 1rem; background: transparent; color: var(--text-faint); font: inherit; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; line-height: 1.35; text-align: left; text-transform: uppercase; cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
   .layer-button b { color: var(--text-faint); font-size: 0.68rem; font-weight: 400; }
   .layer-button.is-active { color: var(--text); background: linear-gradient(180deg, rgba(244, 208, 138, 0.08), rgba(42, 41, 36, 0.74)); }
@@ -1920,7 +2149,7 @@ const config = {
   .layer-picker select { max-width: 13rem; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0.1rem 0 0.25rem; background: transparent; color: var(--text); font: inherit; letter-spacing: 0.04em; text-transform: none; cursor: pointer; }
   .layer-picker select:focus-visible { border-color: var(--accent); outline: 0; }
   .layer-picker select option { background: var(--bg); color: var(--text); }
-  .map-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: stretch; border-left: 1px solid var(--border); }
+  .map-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: stretch; grid-column: 1 / -1; border-top: 1px solid var(--border); }
   .map-search { display: grid; gap: 0.25rem; min-width: 0; padding: 0.65rem 0.8rem; }
   .map-search span { color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.16em; line-height: 1; text-transform: uppercase; }
   .map-search input { min-width: 0; width: 100%; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0.15rem 0 0.35rem; background: transparent; color: var(--text); font: inherit; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.04em; outline: 0; }
@@ -2012,7 +2241,7 @@ const config = {
   .map-wrap.is-expanded { position: fixed; inset: 0; z-index: 9998; display: grid; grid-template-rows: auto minmax(0, 1fr); width: 100%; max-width: none; margin: 0; padding: 0.7rem; background: var(--bg); }
   .map-wrap.is-expanded .map-toolbar { grid-template-columns: auto minmax(22rem, 1fr); border-radius: var(--radius) var(--radius) 0 0; }
   .map-wrap.is-expanded .map-toolbar-copy { display: none; }
-  .map-wrap.is-expanded .map-tools { border-top: 0; border-left: 1px solid var(--border); }
+  .map-wrap.is-expanded .map-tools { grid-column: auto; border-top: 0; border-left: 1px solid var(--border); }
   .map-wrap.is-expanded .map-shell { grid-template-columns: minmax(0, 1fr) minmax(340px, 27vw); height: 100%; min-height: 0; border-radius: 0 0 var(--radius) var(--radius); }
   .map-wrap.is-expanded .map-stage { min-height: 0; }
   .map-wrap.is-expanded .map-panel { min-height: 0; max-height: 100%; }
@@ -2066,6 +2295,13 @@ const config = {
   .panel-conns .relation-suggestion span { color: var(--accent); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; }
   .panel-conns .relation-suggestion strong { font-family: var(--font-serif); font-size: 1.1rem; line-height: 1.25; }
   .panel-conns .empty-relation { border: 1px dashed var(--border); padding: 0.8rem; color: var(--text-faint); font-size: 0.76rem; font-style: italic; }
+  #graph .time-axis { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.4s ease, visibility 0.4s; }
+  .map-wrap.is-timeline #graph .time-axis { opacity: 1; visibility: visible; }
+  #graph .decade-band { fill: rgba(227, 227, 222, 0.012); }
+  #graph .decade-band.is-odd { fill: rgba(227, 227, 222, 0.035); }
+  #graph .time-baseline, #graph .decade-tick line { stroke: var(--text-faint); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  #graph .decade-tick text { fill: var(--text-faint); font-family: var(--font-mono); font-size: calc(10px / var(--zoom, 1)); }
+  @media (prefers-reduced-motion: reduce) { #graph .time-axis { transition: none; } }
   #graph .edge { transition: opacity 0.2s ease, stroke-width 0.2s ease; }
   #graph .edge-membership { stroke: var(--accent-muted); stroke-width: 1.2; stroke-opacity: 0.52; }
   #graph .edge-idea { stroke: var(--accent-strong); stroke-width: 2; stroke-dasharray: 6 3; stroke-opacity: 0.82; }

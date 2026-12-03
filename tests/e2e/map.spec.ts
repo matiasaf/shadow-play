@@ -705,3 +705,158 @@ test.describe('map card size', () => {
     expect(overlaps).toEqual([]);
   });
 });
+
+test.describe('map chronology', () => {
+  const setMode = async (page: Page, name: string, mode: string) => {
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect(page.locator('#map-workspace')).toHaveAttribute('data-map-mode', mode);
+  };
+  const openTimeline = async (page: Page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openMap(page, '/map/?mode=timeline');
+    await expect(page.locator('#map-workspace')).toHaveAttribute('data-map-mode', 'timeline');
+  };
+  const films = (page: Page) =>
+    page.evaluate(() => {
+      const nodes = JSON.parse(document.getElementById('graph-data')!.textContent!).nodes as {
+        id: string;
+        kind: string;
+        year: number;
+      }[];
+      return nodes
+        .filter((item) => item.kind === 'film')
+        .sort((a, b) => a.year - b.year)
+        .map((item) => {
+          const box = document.querySelector(`#graph .node[data-id="${item.id}"] .film-card`)!.getBoundingClientRect();
+          return { id: item.id, year: item.year, x: box.left + box.width / 2 };
+        });
+    });
+
+  test('orders films by year, and going back restores the constellation', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openMap(page);
+    const constellation = await nodePositions(page);
+    await expect(page.locator('#graph .time-axis')).toBeHidden();
+
+    await setMode(page, 'Chronology', 'timeline');
+    await expect(page).toHaveURL(/[?&]mode=timeline/);
+    const ordered = await films(page);
+    for (let i = 1; i < ordered.length; i++) {
+      expect(ordered[i]!.x, ordered[i]!.id).toBeGreaterThanOrEqual(ordered[i - 1]!.x - 1);
+    }
+    expect(await nodePositions(page)).not.toEqual(constellation);
+
+    await setMode(page, 'Constellation', 'constellation');
+    expect(await nodePositions(page)).toEqual(constellation);
+    await expect(page).not.toHaveURL(/mode=/);
+  });
+
+  test('shows a decade axis that starts with the oldest film', async ({ page }) => {
+    await openTimeline(page);
+    await expect(page.locator('#graph .time-axis')).toBeVisible();
+    const [first] = await films(page);
+    await expect(page.locator('#graph .decade-tick text').first()).toHaveText(`${Math.floor(first!.year / 10) * 10}s`);
+    const axisFits = await page.evaluate(() => {
+      const frame = document.getElementById('graph')!.getBoundingClientRect();
+      return [...document.querySelectorAll('#graph .decade-tick text')].every((label) => {
+        const box = label.getBoundingClientRect();
+        return box.left >= frame.left && box.right <= frame.right && box.bottom <= frame.bottom;
+      });
+    });
+    expect(axisFits).toBe(true);
+  });
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`the axis and nodes are clear of the stage controls at ${viewport.width}px`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await openMap(page, '/map/?mode=timeline');
+      const covered = await page.evaluate(() => {
+        const controls = [...document.querySelectorAll('.map-hints span, .map-zoom, .map-stage-label span')]
+          .map((item) => item.getBoundingClientRect())
+          .filter((box) => box.width > 0);
+        return [...document.querySelectorAll('#graph .decade-tick text, #graph .director-core, #graph .film-card')]
+          .filter((label) => {
+            const a = label.getBoundingClientRect();
+            return controls.some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
+          })
+          .map((label) => label.textContent);
+      });
+      expect(covered).toEqual([]);
+      expect(await nodesOutsideSvg(page)).toEqual([]);
+    });
+  }
+
+  test('keeps cards apart and directors above the films', async ({ page }) => {
+    await openTimeline(page);
+    const result = await page.evaluate(() => {
+      const rects = (selector: string) =>
+        [...document.querySelectorAll(selector)].map((item) => item.getBoundingClientRect());
+      const cards = rects('#graph .film-card');
+      const discs = rects('#graph .director-core');
+      const overlaps = (boxes: DOMRect[]) =>
+        boxes.flatMap((a, i) =>
+          boxes
+            .slice(i + 1)
+            .filter(
+              (b) =>
+                Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+                Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+            )
+        ).length;
+      return {
+        cards: overlaps(cards),
+        discs: overlaps(discs),
+        gap: Math.min(...cards.map((box) => box.top)) - Math.max(...discs.map((box) => box.bottom)),
+      };
+    });
+    expect(result.cards).toBe(0);
+    expect(result.discs).toBe(0);
+    expect(result.gap).toBeGreaterThan(0);
+  });
+
+  test('nodes cannot be dragged', async ({ page }) => {
+    await openTimeline(page);
+    const film = page.locator('#graph .node-film').first();
+    const original = await film.getAttribute('transform');
+    await film.scrollIntoViewIfNeeded();
+    const box = (await film.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 120, box.y + 70, { steps: 8 });
+    await page.mouse.up();
+    expect(await film.getAttribute('transform')).toBe(original);
+  });
+
+  test('survives a reload, with a selection, in Spanish', async ({ page }) => {
+    await openMap(page, '/es/map/?mode=timeline#film:vertigo');
+    await expect(page.locator('#map-workspace')).toHaveAttribute('data-map-mode', 'timeline');
+    const before = await nodePositions(page);
+    await page.reload();
+    await expect(page.locator('#map-workspace')).toHaveAttribute('data-map-ready', 'true');
+    await expect(page.getByRole('button', { name: 'Cronología' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#panel-title')).toHaveText('Vértigo');
+    expect(await nodePositions(page)).toEqual(before);
+    await expect(page).toHaveURL(/mode=timeline#film:vertigo$/);
+  });
+
+  test('switching twice mid-transition ends in the constellation', async ({ page }) => {
+    await openMap(page);
+    const constellation = await nodePositions(page);
+    await page.getByRole('button', { name: 'Chronology', exact: true }).click();
+    await page.getByRole('button', { name: 'Constellation', exact: true }).click();
+    await expect.poll(() => nodePositions(page)).toEqual(constellation);
+  });
+
+  test('switching is instant with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openMap(page);
+    const mode = await page.evaluate(() => {
+      document.querySelector<HTMLButtonElement>('[data-mode="timeline"]')!.click();
+      return document.getElementById('map-workspace')!.dataset.mapMode;
+    });
+    expect(mode).toBe('timeline');
+  });
+});

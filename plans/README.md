@@ -57,7 +57,7 @@ links). Each plan ships as its own PR through `.agents/skills/ship-pr/SKILL.md`,
 | 018 | Usable on phones: scroll-friendly touch, peek bar | P2 | M | 012 (soft) | DONE: outside the maximized view one finger scrolls the page (`touch-action: pan-y`, zoom/drag filters) and two fingers move the map, one-time two-finger hint, peek bar with "Details ↓" at ≤980 px, stage `min(580px, 68svh)` on phones (`fix/map-mobile-touch`) |
 | 019 | Accessible list view of the map (+ SVG semantics fix) | P2 | M | 016, 017 (soft) | DONE: `#graph` is `role="group"` with descriptive node labels; server-rendered list (director → films → → and ← connections with notes) that is the page without JS; Map/List toggle in `?view=list`, search filters the list, "Locate in map"; side panel capped to the stage height (`feat/map-list-view`). `/map/` HTML ~362 KB (74 KB gzip), accepted over the 250 KB guideline |
 | 020 | Size film nodes by how often they are cited | P3 | S | 012, 017 (hard) | DONE: four size tiers from `citedBy` (1 / 1.12 / 1.25 / 1.4) on an inner `.node-body`, scaled collisions, arrow clipping and fit; "Size = times cited" legend; tooltip shows "cited by N" (`feat/map-size-by-citations`) |
-| 021 | Chronological mode (timeline layout + year axis) | P3 | M–L | 012 (hard), 016 (soft) | TODO |
+| 021 | Chronological mode (timeline layout + year axis) | P3 | M–L | 012 (hard), 016 (soft) | DONE: build-time `computeTimeline()` (x = year, directors in a band at their median year, vertical stacking by card size instead of round collisions so it stays compact), Constellation/Chronology toggle with a 700 ms morph, `?mode=timeline`, decade axis with zoom-independent labels, no dragging; toolbar search moved to its own row to make room (`feat/map-timeline`) |
 
 Notes:
 
