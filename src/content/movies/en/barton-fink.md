@@ -22,6 +22,8 @@ connections:
     note: "Two Coen portraits of a Jewish intellectual trapped inside forces that won't speak to him. Barton pleads 'I'll show you the life of the mind' to a world on fire; Larry pleads 'I didn't do anything' to a God who answers with a tornado. Both seal a thinking man into a closed nightmare and refuse him the explanation he's sure he's owed."
   - slug: 'lost-highway'
     note: "Two films where a man's interior stops being described and starts being built. The Hotel Earle peels and sweats around Barton's blocked head until the woman on the wall walks out of her picture; the Madison house swallows its own hallways in black until a stranger with a camcorder stands in two places at once. Neither director will explain the leak between mind and world, and both are right —naming it would turn a haunting into a diagnosis."
+  - slug: 'once-upon-a-time-in-hollywood'
+    note: 'Hollywood with a working man at the artist''s elbow. Barton never hears Charlie''s stories; Rick owes Cliff his falls, his errands and finally his life. Each film hides a possible killer behind that man''s warmth, but only the Coens make the artist look.'
 draft: false
 ---
 

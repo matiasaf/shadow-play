@@ -34,6 +34,8 @@ connections:
     note: "Lynch's two great statements that the bright surface is a second truth rather than a mask, tested from opposite ends of a life. Diane needs a whole dream to make her existence bearable and wakes into what it was built to hide; Jeffrey needs only to open a closet door, and still gets sent home to a lawn, a robin and a family lunch that Lynch films as sincerely as the horror. One picture ends in happiness with a beetle in its beak; the other ends by revealing that the happiness was never anything but the dream."
   - slug: 'ai-artificial-intelligence'
     note: "Two films that end by manufacturing the happy ending their protagonist could not obtain, and leave the machinery visible. Diane builds hers herself, out of a dream that rots from the inside; David has his built for him by future beings who can only run it for a single day. Lynch treats wish fulfilment as self-deception and Spielberg treats it as tenderness —which is exactly why his is the crueler of the two."
+  - slug: 'once-upon-a-time-in-hollywood'
+    note: 'Lynch lets a dream of Hollywood collapse into the death it was built to hide; Tarantino starts from a death everyone remembers and builds the dream over it. Diane has to wake up. Sharon doesn''t, and it is we who carry the knowledge out of the theater.'
 draft: false
 ---
 
