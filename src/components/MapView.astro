@@ -28,6 +28,8 @@ const filmNodes = movies.map((movie) => ({
   frame: movie.data.frame?.src ?? null,
   // How many other studies declare a connection to this one; set below.
   citedBy: 0,
+  // Card size tier derived from `citedBy`; set below.
+  scale: 1,
 }));
 
 const directorNodes = directors.map((director) => ({
@@ -70,7 +72,12 @@ for (const movie of movies) {
     citedBy.set(connection.slug, (citedBy.get(connection.slug) ?? 0) + 1);
   }
 }
-for (const film of filmNodes) film.citedBy = citedBy.get(film.slug) ?? 0;
+// Stepped tiers instead of a continuous scale, so card sizes read as categories.
+const citationScale = (count: number) => (count >= 7 ? 1.4 : count >= 4 ? 1.25 : count >= 2 ? 1.12 : 1);
+for (const film of filmNodes) {
+  film.citedBy = citedBy.get(film.slug) ?? 0;
+  film.scale = citationScale(film.citedBy);
+}
 
 const membershipLinks = directors.flatMap((director) =>
   director.films.map((film) => ({
@@ -97,11 +104,11 @@ const hashId = (value: string) => {
   return hash;
 };
 
-type LayoutNode = SimulationNodeDatum & { id: string; kind: 'film' | 'director' };
+type LayoutNode = SimulationNodeDatum & { id: string; kind: 'film' | 'director'; scale?: number };
 type LayoutLink = { source: string; target: string; type: 'membership' | 'idea' };
 
 function computeLayout(
-  graphNodes: { id: string; kind: 'film' | 'director' }[],
+  graphNodes: { id: string; kind: 'film' | 'director'; scale?: number }[],
   graphLinks: LayoutLink[],
   canvas: { width: number; height: number }
 ) {
@@ -109,11 +116,11 @@ function computeLayout(
   const cy = canvas.height / 2;
   const spread = Math.min(canvas.width, canvas.height) * 0.42;
   const layoutNodes: LayoutNode[] = graphNodes
-    .map(({ id, kind }) => {
+    .map(({ id, kind, scale }) => {
       const hash = hashId(id);
       const angle = ((hash % 3600) / 3600) * Math.PI * 2;
       const radius = 60 + (((hash >>> 12) % 1000) / 1000) * spread;
-      return { id, kind, x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) };
+      return { id, kind, scale, x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) };
     })
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const layoutLinks = graphLinks
@@ -134,7 +141,7 @@ function computeLayout(
     )
     .force('charge', forceManyBody<LayoutNode>().strength((item) => (item.kind === 'director' ? -1150 : -360)))
     .force('center', forceCenter(cx, cy))
-    .force('collide', forceCollide<LayoutNode>().radius((item) => (item.kind === 'director' ? 94 : 74)))
+    .force('collide', forceCollide<LayoutNode>().radius((item) => (item.kind === 'director' ? 94 : 74 * (item.scale ?? 1))))
     .stop()
     .tick(400);
 
@@ -349,6 +356,7 @@ const config = {
         <div class="map-stage-label" aria-hidden="true">
           <span>{t('map.fieldLabel')}</span>
           <b>{String(graph.nodes.length).padStart(2, '0')}</b>
+          <span>{t('map.sizeLegend')}</span>
         </div>
         <div class="map-hints" aria-hidden="true">
           <span>{t('map.drag')}</span>
@@ -488,6 +496,7 @@ const config = {
       tags: string[];
       frame: string | null;
       citedBy: number;
+      scale: number;
       x?: number;
       y?: number;
       fx?: number | null;
@@ -744,21 +753,27 @@ const config = {
         });
 
       const films = node.filter((item) => item.kind === 'film');
-      films
+      // The scaled shapes live in an inner group, so the outer `translate` stays the node's
+      // position and the year keeps its font size.
+      const filmBodies = films
+        .append('g')
+        .attr('class', 'node-body')
+        .attr('transform', (item) => `scale(${(item as FilmNode).scale})`);
+      filmBodies
         .append('rect')
         .attr('class', 'film-shadow')
         .attr('x', -filmSize.width / 2 + 5)
         .attr('y', -filmSize.height / 2 + 7)
         .attr('width', filmSize.width)
         .attr('height', filmSize.height);
-      films
+      filmBodies
         .append('rect')
         .attr('class', 'film-card')
         .attr('x', -filmSize.width / 2)
         .attr('y', -filmSize.height / 2)
         .attr('width', filmSize.width)
         .attr('height', filmSize.height);
-      films
+      filmBodies
         .append('image')
         .attr('class', 'film-image')
         .attr('href', (item) => (item as FilmNode).frame ?? '')
@@ -768,12 +783,12 @@ const config = {
         .attr('height', 52)
         .attr('preserveAspectRatio', 'xMidYMid slice')
         .classed('has-image', (item) => Boolean((item as FilmNode).frame));
-      films
+      filmBodies
         .append('text')
         .attr('class', 'film-initial')
         .attr('y', -2)
         .text((item) => item.title.charAt(0));
-      films
+      filmBodies
         .append('text')
         .attr('class', 'film-title')
         .each(function (item) {
@@ -794,7 +809,7 @@ const config = {
       films
         .append('text')
         .attr('class', 'film-year')
-        .attr('y', filmSize.height / 2 + 16)
+        .attr('y', (item) => (filmSize.height / 2) * (item as FilmNode).scale + 16)
         .text((item) => String((item as FilmNode).year));
 
       const tickLayer = container.append('g').attr('class', 'tag-ticks').attr('aria-hidden', 'true');
@@ -816,7 +831,7 @@ const config = {
           .attr('class', 'tag-tick')
           .attr('r', 4)
           .attr('cx', (item) => item.x!)
-          .attr('cy', (item) => item.y! - filmSize.height / 2);
+          .attr('cy', (item) => item.y! - (item.kind === 'film' ? (filmSize.height / 2) * item.scale : 0));
       };
 
       // Where the segment from `from` to `to` leaves the shape drawn at `to` (a film card or a
@@ -831,8 +846,8 @@ const config = {
         if (to.kind === 'director') {
           inset = 51 + gap;
         } else {
-          const halfW = filmSize.width / 2;
-          const halfH = filmSize.height / 2;
+          const halfW = (filmSize.width / 2) * to.scale;
+          const halfH = (filmSize.height / 2) * to.scale;
           const scale = Math.min(dx === 0 ? Infinity : halfW / Math.abs(dx), dy === 0 ? Infinity : halfH / Math.abs(dy));
           inset = scale * length + gap;
         }
@@ -884,7 +899,7 @@ const config = {
             .strength((item) => (item.type === 'membership' ? 0.92 : 0.14))
         )
         .force('charge', d3.forceManyBody<GraphNode>().strength((item) => (item.kind === 'director' ? -1150 : -360)))
-        .force('collide', d3.forceCollide<GraphNode>().radius((item) => (item.kind === 'director' ? 94 : 74)))
+        .force('collide', d3.forceCollide<GraphNode>().radius((item) => (item.kind === 'director' ? 94 : 74 * item.scale)))
         .on('tick', render)
         .stop()
         .alpha(0);
@@ -944,9 +959,9 @@ const config = {
         let maxX = -Infinity;
         let maxY = -Infinity;
         for (const item of framed) {
-          const halfW = item.kind === 'director' ? 76 : filmSize.width / 2 + 5;
-          const top = item.kind === 'director' ? 76 : filmSize.height / 2;
-          const bottom = item.kind === 'director' ? 76 : filmSize.height / 2 + 22;
+          const halfW = item.kind === 'director' ? 76 : (filmSize.width / 2 + 5) * item.scale;
+          const top = item.kind === 'director' ? 76 : (filmSize.height / 2) * item.scale;
+          const bottom = item.kind === 'director' ? 76 : (filmSize.height / 2) * item.scale + 22;
           minX = Math.min(minX, item.x! - halfW);
           maxX = Math.max(maxX, item.x! + halfW);
           minY = Math.min(minY, item.y! - top);
@@ -1653,7 +1668,12 @@ const config = {
           }
           tooltip.append(
             tooltipText('map-tooltip-title', item.title),
-            tooltipText('map-tooltip-meta', `${item.year} · ${item.director}`)
+            tooltipText(
+              'map-tooltip-meta',
+              [item.year, item.director, item.citedBy > 0 ? config.citedBy.replace('{n}', String(item.citedBy)) : '']
+                .filter(Boolean)
+                .join(' · ')
+            )
           );
           return;
         }
