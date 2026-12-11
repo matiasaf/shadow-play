@@ -1197,7 +1197,9 @@ const config = {
         const boxWidth = maxX - minX;
         const boxHeight = maxY - minY;
         // The year axis sits at the bottom: keep it clear of the hints and the zoom buttons.
-        const reserved = mode === 'timeline' && framed === nodes ? (width < 620 ? 84 : 56) : 0;
+        // On narrow screens the zoom stack is about 136px tall and the decade labels sit ~76px
+        // above the framed bottom, so 104px keeps the rightmost labels clear of it.
+        const reserved = mode === 'timeline' && framed === nodes ? (width < 620 ? 104 : 56) : 0;
         const fitHeight = height - reserved;
         const fitScale = Math.min(width / boxWidth, fitHeight / boxHeight) * 0.92;
         if (framed !== nodes) {
