@@ -125,3 +125,19 @@ for (const { path, home } of [
     for (const list of tags) expect(list.split('|')).toContain(theme);
   });
 }
+
+// Heat is dated 2026-06-01. The dev server runs west of UTC (see playwright.config.ts), where
+// reading that UTC-midnight date in local time would give May 31.
+test('the watched date is the calendar date of the study', async ({ page }) => {
+  await page.goto('/films/heat/');
+  await expect(page.locator('.selected-film-hero .watched')).toContainText('June 1, 2026');
+
+  await page.goto('/es/films/heat/');
+  await expect(page.locator('.selected-film-hero .watched')).toContainText('1 de junio de 2026');
+
+  await page.goto('/?view=journal');
+  const heatGroup = page
+    .locator('[data-dashboard-panel="journal"] [data-dashboard-group]')
+    .filter({ has: page.locator('a[href="/films/heat/"]') });
+  await expect(heatGroup.locator('h3')).toHaveText('June 2026');
+});
