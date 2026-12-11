@@ -23,6 +23,9 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // Render west of UTC, as the site is usually built, so date handling that depends on the
+    // machine's timezone fails here too (CI runners are on UTC).
+    env: { TZ: 'America/Argentina/Buenos_Aires' },
   },
   projects: [
     {

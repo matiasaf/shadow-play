@@ -38,10 +38,13 @@ const pager = [
 );
 const homeHref = localizePath('/', lang);
 
+// `watchedOn` is a calendar date parsed as UTC midnight: format it in UTC so it doesn't
+// slip to the previous day when the site is built west of UTC.
 const watched = data.watchedOn.toLocaleDateString(dateLocale[lang], {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
+  timeZone: 'UTC',
 });
 
 const directorHref = localizePath(`/directors/${directorSlug(data.director)}/`, lang);

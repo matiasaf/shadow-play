@@ -35,9 +35,12 @@ type DashboardGroup = {
   sortRecency: number;
 };
 
+// `watchedOn` is a calendar date parsed as UTC midnight: read and format it in UTC, or a
+// build in a timezone west of UTC shows (and groups) it on the previous day.
 const dateFormatter = new Intl.DateTimeFormat(lang === 'es' ? 'es-AR' : 'en', {
   month: 'long',
   year: 'numeric',
+  timeZone: 'UTC',
 });
 
 function newestTimestamp(films: MovieEntry[]): number {
@@ -93,8 +96,8 @@ const themeOptions = themeGroups.map((group) => group.title);
 
 const journalMap = new Map<string, MovieEntry[]>();
 for (const movie of movies) {
-  const key = `${movie.data.watchedOn.getFullYear()}-${String(
-    movie.data.watchedOn.getMonth() + 1
+  const key = `${movie.data.watchedOn.getUTCFullYear()}-${String(
+    movie.data.watchedOn.getUTCMonth() + 1
   ).padStart(2, '0')}`;
   const films = journalMap.get(key) ?? [];
   films.push(movie);
