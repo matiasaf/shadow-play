@@ -24,6 +24,8 @@ connections:
     note: "Two films where a man's interior stops being described and starts being built. The Hotel Earle peels and sweats around Barton's blocked head until the woman on the wall walks out of her picture; the Madison house swallows its own hallways in black until a stranger with a camcorder stands in two places at once. Neither director will explain the leak between mind and world, and both are right —naming it would turn a haunting into a diagnosis."
   - slug: 'once-upon-a-time-in-hollywood'
     note: 'Hollywood with a working man at the artist''s elbow. Barton never hears Charlie''s stories; Rick owes Cliff his falls, his errands and finally his life. Each film hides a possible killer behind that man''s warmth, but only the Coens make the artist look.'
+  - slug: 'after-hours'
+    note: "Two comic nightmares about a man stuck in a place that won't let him go. The Hotel Earle sweats around Barton while he types; SoHo closes around Paul every time he reaches for the door. Barton never listens to the common man next door, and Paul listens to everyone and never understands. Both films leave their hero at a desk at the end, with the night still unexplained."
 draft: false
 ---
 

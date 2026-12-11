@@ -31,6 +31,8 @@ connections:
     note: 'Dos películas donde un tipo se hace detective para poder seguir mirando a una mujer, y la investigación es apenas la coartada que necesitaba el deseo. Scottie sigue a Madeleine por San Francisco y le dice "caso"; Jeffrey entra a un departamento con una llave robada y le dice "prueba". En las dos, en el momento en que el hombre por fin está solo con lo que quería, la película deja de ser un misterio y se vuelve un estudio de lo que el mirar le hace al que mira.'
   - slug: 'strangers-on-a-train'
     note: 'El dispositivo más viejo de Hitchcock —el hombre de buenos modales y el monstruo que desea por él— pasado por la noche de Lynch. Bruno ejecuta un asesinato que Guy apenas deseó; Frank Booth ejecuta una violencia que Jeffrey descubre, con espanto, que él también puede ejecutar. La diferencia está en la confesión: el héroe de Hitchcock se pasa la película insistiendo en que el doble no es suyo, mientras que Jeffrey le pega a Dorothy porque ella se lo pidió y después tiene que convivir con ese dato.'
+  - slug: 'after-hours'
+    note: "Con un año de diferencia, dos viajes nocturnos por debajo de una vida prolija. Jeffrey sale a buscar el lado oscuro de Lumberton por curiosidad; Paul sólo quiere una cita en el centro, y el lado oscuro sale a buscarlo a él. Lynch hace del descenso algo erótico y terrible; Scorsese lo vuelve farsa. A la mañana Lynch devuelve a Jeffrey a un jardín soleado con un petirrojo en la ventana, y Scorsese devuelve a Paul a su escritorio, cubierto de polvo de yeso."
 draft: false
 ---
 

@@ -16,6 +16,8 @@ connections:
     note: "La película que los Coen hicieron justo antes, y su gemela cómica: las dos montan un universo que niega el sentido. Quemar después de leer juega el silencio como farsa —un encogimiento de hombros de la CIA sobre una pila de cadáveres— y Un hombre serio lo juega como teología, un buen hombre rogándole a Dios una razón. El mismo cosmos indiferente, una vez como chiste y otra como el Libro de Job."
   - slug: 'barton-fink'
     note: "Dos retratos Coen de un intelectual judío atrapado dentro de fuerzas que no le hablan. Barton ruega 'te voy a mostrar la vida de la mente' a un mundo en llamas; Larry ruega 'yo no hice nada' a un Dios que le contesta con un tornado. Las dos películas encierran a un hombre que piensa en una pesadilla cerrada y le niegan la explicación que está seguro de que le deben."
+  - slug: 'after-hours'
+    note: "Larry dice que no hizo nada; Paul sólo quería salir de su departamento y conocer a una chica. Dos tipos tibios y decentes castigados por un mundo que nunca dice de qué los acusa. Los Coen le piden la razón a Dios y reciben un tornado. Scorsese se la pide a un barrio del centro a las tres de la mañana y recibe una turba con linternas."
 externalComments:
   - source: 'FilmAffinity'
     title: 'Los Coen, las bromas y la sobreinterpretación'

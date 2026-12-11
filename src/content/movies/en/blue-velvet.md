@@ -31,6 +31,8 @@ connections:
     note: 'Two films where a man turns detective in order to keep looking at a woman, and the investigation is only the alibi his desire needed. Scottie follows Madeleine through San Francisco and calls it a case; Jeffrey climbs into an apartment with a stolen key and calls it evidence. In both, the moment the man is finally alone with what he wanted, the film stops being a mystery and becomes a study of what looking does to the looker.'
   - slug: 'strangers-on-a-train'
     note: "Hitchcock's oldest device —the well-mannered man and the monster who does his wanting for him— run through Lynch's night. Bruno performs a murder Guy only wished for; Frank Booth performs a violence Jeffrey discovers, to his horror, that he can also perform. The difference is the confession: Hitchcock's hero spends the film insisting the double is not his, while Jeffrey hits Dorothy because she asked and has to live in the same house as that fact."
+  - slug: 'after-hours'
+    note: "A year apart, two night journeys beneath a tidy life. Jeffrey goes looking for the dark side of Lumberton out of curiosity; Paul only wants a date downtown, and the dark side comes looking for him. Lynch makes the descent erotic and dreadful, and Scorsese makes it a farce. In the morning Lynch returns Jeffrey to a sunny garden with a robin at the window, and Scorsese returns Paul to his desk, covered in plaster dust."
 draft: false
 ---
 
