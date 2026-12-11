@@ -16,6 +16,8 @@ connections:
     note: "The Coen film made right before it, and its comic twin: both stage a universe that withholds meaning. Burn After Reading plays the silence as farce —a CIA shrug over a pile of corpses— while A Serious Man plays it as theology, a good man begging God for a reason. Same indifferent cosmos, once as a joke and once as the Book of Job."
   - slug: 'barton-fink'
     note: "Two Coen portraits of a Jewish intellectual trapped inside forces that won't speak to him. Barton pleads 'I'll show you the life of the mind' to a world on fire; Larry pleads 'I didn't do anything' to a God who answers with a tornado. Both films seal a thinking man into a closed nightmare and refuse him the explanation he's sure he's owed."
+  - slug: 'after-hours'
+    note: "Larry says he didn't do anything; Paul just wanted to leave his apartment and meet a girl. Two mild, decent men who are punished by a world that never names the charge. The Coens ask God for the reason and get a tornado. Scorsese asks a downtown neighborhood at three in the morning and gets a mob with flashlights."
 externalComments:
   - source: 'FilmAffinity'
     title: 'Los Coen, las bromas y la sobreinterpretación'

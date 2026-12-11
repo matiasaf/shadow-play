@@ -24,6 +24,8 @@ connections:
     note: 'Dos películas donde el interior de un hombre deja de describirse y pasa a construirse. El Hotel Earle se despega y transpira alrededor de la cabeza trabada de Barton hasta que la mujer del cuadro se sale de su marco; la casa de los Madison se traga sus propios pasillos en negro hasta que un desconocido con una camarita está en dos lugares a la vez. Ninguno de los dos directores va a explicar la filtración entre mente y mundo, y los dos tienen razón: nombrarla convertiría una aparición en un diagnóstico.'
   - slug: 'once-upon-a-time-in-hollywood'
     note: 'Hollywood con un trabajador al lado del artista. Barton nunca escucha las historias de Charlie; Rick le debe a Cliff las caídas, los mandados y al final la vida. Las dos esconden a un posible asesino detrás de la calidez de ese hombre, pero solo los Coen obligan al artista a mirar.'
+  - slug: 'after-hours'
+    note: "Dos pesadillas cómicas sobre un tipo atrapado en un lugar que no lo suelta. El Hotel Earle transpira alrededor de Barton mientras escribe; SoHo se cierra alrededor de Paul cada vez que busca la puerta. Barton nunca escucha al hombre común de al lado, y Paul escucha a todos y no entiende a nadie. Las dos dejan al protagonista al final frente a un escritorio, con la noche todavía sin explicar."
 videos:
   - platform: 'youtube'
     title: 'Análisis de Barton Fink'
