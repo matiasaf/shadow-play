@@ -298,7 +298,7 @@ const suggestions = [
   mostCited && { kicker: t('map.suggestCited'), title: mostCited.title, id: mostCited.id },
   largestDirector && { kicker: t('map.suggestDirector'), title: largestDirector.title, id: largestDirector.id },
   longestThread && { kicker: t('map.suggestThread'), title: longestThread.tag, tag: longestThread.tag },
-].filter((item): item is { kicker: string; title: string; id?: string; tag?: string } => Boolean(item));
+].filter(Boolean);
 
 // The list view: the same web, server-rendered, director by director. Each film shows the
 // connections its own study declares (→) and the ones other studies declare to it (←), each
