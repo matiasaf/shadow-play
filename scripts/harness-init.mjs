@@ -22,6 +22,7 @@ if (major < 22 || (major === 22 && minor < 12)) {
   process.exit(1);
 }
 
+run(npm, ['run', 'hooks:install']);
 run(npm, ['ci']);
 const playwrightVersion = JSON.parse(
   readFileSync(resolve(root, 'node_modules', '@playwright', 'test', 'package.json'), 'utf8')

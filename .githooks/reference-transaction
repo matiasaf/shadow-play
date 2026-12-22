@@ -1,0 +1,19 @@
+#!/bin/sh
+# Shadowplay branch policy
+[ "$1" = prepared ] || exit 0
+
+while read -r old new ref; do
+  case "$ref" in
+    refs/heads/main|refs/heads/feat/*|refs/heads/bugs/*|refs/heads/film/*|refs/heads/fix/*|refs/heads/chore/*|refs/heads/docs/*) continue ;;
+    refs/heads/*) ;;
+    *) continue ;;
+  esac
+  # A zero new ID is a deletion. An unspecified old ID can also mean an update.
+  case "$new" in
+    *[!0]*) ;;
+    *) continue ;;
+  esac
+  git show-ref --verify --quiet "$ref" && continue
+  echo "Cannot create '${ref#refs/heads/}'. Use feat/, bugs/, film/, fix/, chore/ or docs/." >&2
+  exit 1
+done
