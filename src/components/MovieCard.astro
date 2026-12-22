@@ -9,16 +9,20 @@ interface Props {
   movie: MovieEntry;
   index?: number;
   lang: Lang;
+  groupTheme?: string;
 }
 
-const { movie, index = 1, lang } = Astro.props;
+const { movie, index = 1, lang, groupTheme } = Astro.props;
 const { data } = movie;
 const t = useTranslations(lang);
 const href = localizePath(`/films/${slugOf(movie)}/`, lang);
 const timecode = runtimeTimecode(data.runtime);
 const meta = [data.country, data.runtime ? `${data.runtime} min` : null].filter(Boolean).join(' · ');
-const visibleTags = data.tags.slice(0, 3);
-const hiddenTagCount = Math.max(data.tags.length - visibleTags.length, 0);
+const tags = groupTheme
+  ? [groupTheme, ...data.tags.filter((tag) => tag !== groupTheme)]
+  : data.tags;
+const visibleTags = tags.slice(0, 3);
+const hiddenTagCount = tags.length - visibleTags.length;
 const connectionText =
   data.connections.length > 0
     ? `${data.connections.length} ${
