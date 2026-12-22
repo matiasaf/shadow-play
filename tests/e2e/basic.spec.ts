@@ -16,9 +16,9 @@ test('basic bilingual archive journey', async ({ page }) => {
   await page.locator('[data-dashboard-panel="directors"] a.card[href="/films/heat/"]').click();
   await expect(page).toHaveURL(/\/films\/heat\/$/);
   await expect(page.getByRole('heading', { name: 'Heat', level: 1 })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Michael Mann' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Michael Mann', exact: true })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Michael Mann' }).click();
+  await page.getByRole('link', { name: 'Michael Mann', exact: true }).click();
   await expect(page).toHaveURL(/\/directors\/michael-mann\/$/);
   await expect(page.getByRole('heading', { name: 'Michael Mann', level: 1 })).toBeVisible();
 
