@@ -86,6 +86,7 @@ estado separados.
 - Siempre: `npm run harness:verify` y el chequeo más cercano al cambio.
 - Contenido (`src/content/**`): `npm run check:content` (pares en/es, campos espejo, connections,
   seeds, directores); sólo lectura.
+- TypeScript y `.astro`: `npm run check` (`astro check`; debe dar 0 errores).
 - Contenido, schemas, rutas, componentes o configuración compartida: `npm run build`.
 - Conducta visible o navegación: `npm run test:focused`; para cambios amplios, `npm run test:e2e`.
 - Dependencias, configuración, release o cambios de gran alcance: build y suite e2e completa.
