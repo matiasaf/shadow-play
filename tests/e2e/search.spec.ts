@@ -98,11 +98,27 @@ test('a watchlist title links to its entry on Up Next', async ({ page }) => {
   await expect(page.locator('#sunset-boulevard')).toBeVisible();
 });
 
-test('a query with no match shows the empty message', async ({ page }) => {
-  await page.goto('/');
-  await trigger(page).click();
-  await input(page).fill('zzzqqq');
-  await expect(page.getByText('Nothing in the archive yet.')).toBeVisible();
-  await expect(options(page)).toHaveCount(0);
-  await expect(input(page)).toHaveAttribute('aria-expanded', 'false');
-});
+for (const [path, message] of [
+  ['/', 'No matches found. Try another title or director.'],
+  ['/es/', 'No encontramos coincidencias. Probá con otro título o director.'],
+]) {
+  test(`no search matches and recovery on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    await trigger(page).click();
+    const status = dialog(page).getByRole('status', { includeHidden: true });
+    await input(page).fill('zzzqqq');
+    await expect(status).toBeVisible();
+    await expect(status).toHaveText(message);
+    await expect(options(page)).toHaveCount(0);
+    await expect(input(page)).toHaveAttribute('aria-expanded', 'false');
+
+    await input(page).clear();
+    await expect(status).toBeHidden();
+    await input(page).fill('zzzqqq');
+    await expect(status).toBeVisible();
+    await input(page).fill('Hitchcock');
+    await expect(status).toBeHidden();
+    await expect(options(page).first()).toContainText('Hitchcock');
+    await expect(input(page)).toHaveAttribute('aria-expanded', 'true');
+  });
+}
