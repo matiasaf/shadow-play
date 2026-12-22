@@ -304,7 +304,7 @@ const suggestions = [
 // connections its own study declares (→) and the ones other studies declare to it (←), each
 // with the note of the study that wrote it, so nothing is lost to the map's one-link-per-pair.
 const filmById = new Map(filmNodes.map((film) => [film.id, film]));
-const ideaNotes = [...relationLinks.values()].flatMap((link) => link.notes);
+const ideaPairs = [...relationLinks.values()];
 const listDirectors = directorNodes.map((director, index) => ({
   ...director,
   hasEssay: Boolean(directors[index]?.entry),
@@ -313,12 +313,16 @@ const listDirectors = directorNodes.map((director, index) => ({
     .filter((film): film is (typeof filmNodes)[number] => Boolean(film))
     .map((film) => ({
       ...film,
-      outgoing: ideaNotes
-        .filter((item) => item.from === film.id)
-        .map((item) => ({ film: filmById.get(item.to)!, note: item.note })),
-      incoming: ideaNotes
-        .filter((item) => item.to === film.id)
-        .map((item) => ({ film: filmById.get(item.from)!, note: item.note })),
+      related: ideaPairs
+        .filter(({ source, target }) => source === film.id || target === film.id)
+        .map(({ source, target, notes }) => ({
+          film: filmById.get(source === film.id ? target : source)!,
+          notes: notes.map(({ from, to, note }) => ({
+            from: filmById.get(from)!,
+            to: filmById.get(to)!,
+            note,
+          })),
+        })),
     })),
 }));
 
@@ -559,22 +563,20 @@ const config = {
                     </button>
                   </div>
                   {film.tags.length > 0 && <p class="map-list-tags">{film.tags.join(' · ')}</p>}
-                  {(film.outgoing.length > 0 || film.incoming.length > 0) && (
+                  {film.related.length > 0 && (
                     <ul class="map-list-links">
-                      {film.outgoing.map((item) => (
-                        <li class="is-outgoing">
-                          <span class="map-list-arrow" aria-hidden="true">→</span>
-                          <span class="visually-hidden">{t('map.outgoingShort')}</span>
-                          <a href={`${config.filmsBase}${item.film.slug}/`}>{item.film.title}</a>
-                          <p>{item.note}</p>
-                        </li>
-                      ))}
-                      {film.incoming.map((item) => (
-                        <li class="is-incoming">
-                          <span class="map-list-arrow" aria-hidden="true">←</span>
-                          <span class="visually-hidden">{t('map.incomingShort')}</span>
-                          <a href={`${config.filmsBase}${item.film.slug}/`}>{item.film.title}</a>
-                          <p>{item.note}</p>
+                      {film.related.map((item) => (
+                        <li>
+                          <h5><a href={`${config.filmsBase}${item.film.slug}/`}>{item.film.title}</a></h5>
+                          {item.notes.map(({ from, to, note }) => (
+                            <p>
+                              <span class="map-list-direction">
+                                <span aria-hidden="true">{from.id === film.id ? '→' : '←'}</span>
+                                {' '}{from.title} {t('map.cites')} {to.title}
+                              </span>
+                              {note}
+                            </p>
+                          ))}
                         </li>
                       ))}
                     </ul>
@@ -2149,11 +2151,10 @@ const config = {
   .map-list-locate:hover { border-color: var(--accent); background: rgba(244, 208, 138, 0.08); }
   .map-list-tags { color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; line-height: 1.5; }
   .map-list-links { display: grid; gap: 0.6rem; margin: 0.2rem 0 0; padding: 0; list-style: none; }
-  .map-list-links li { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); column-gap: 0.4rem; }
-  .map-list-arrow { color: var(--accent); font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6; }
-  .is-incoming .map-list-arrow { color: var(--registry); }
-  .map-list-links a { font-family: var(--font-serif); font-size: 0.98rem; line-height: 1.5; }
-  .map-list-links p { grid-column: 2; color: var(--text-soft); font-size: 0.82rem; line-height: 1.55; }
+  .map-list-links li { display: grid; gap: 0.45rem; }
+  .map-list-links h5 { margin: 0; font-family: var(--font-serif); font-size: 0.98rem; line-height: 1.5; }
+  .map-list-direction { display: block; color: var(--accent); font-family: var(--font-mono); font-size: 0.74rem; }
+  .map-list-links p { margin: 0; color: var(--text-soft); font-size: 0.82rem; line-height: 1.55; }
   .layer-controls { display: flex; }
   .map-mode { display: grid; border-left: 1px solid var(--border); }
   .map-mode button { border: 0; padding: 0.5rem 0.9rem; background: transparent; color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-align: left; text-transform: uppercase; cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }

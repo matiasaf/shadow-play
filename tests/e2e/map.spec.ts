@@ -588,6 +588,40 @@ test.describe('map on phones', () => {
   });
 });
 
+for (const [prefix, verb] of [['', 'cites'], ['/es', 'cita a']]) {
+  test(`grouped list directions in ${prefix || 'en'}`, async ({ page }) => {
+    await openMap(page, `${prefix}/map/?view=list`);
+    const afterHours = page.locator('.map-list-film[data-id="film:after-hours"]');
+    await expect(afterHours.locator('h5')).toHaveCount(3);
+    await expect(afterHours.locator('.map-list-direction')).toHaveCount(6);
+
+    const { links } = JSON.parse((await page.locator('#graph-data').textContent())!) as {
+      links: { notes?: { from: string; to: string; note: string }[] }[];
+    };
+    const pairs = links.flatMap(({ notes }) => notes ? [notes] : []);
+    expect(pairs.some((notes) => notes.length === 1)).toBe(true);
+    const rows = await page.locator('.map-list-film').evaluateAll((films) =>
+      Object.fromEntries(films.map((film) => [film.getAttribute('data-id')!, {
+        title: film.querySelector('h4')!.textContent!.trim(),
+        groups: Array.from(film.querySelectorAll('.map-list-links li'), (group) => ({
+          title: group.querySelector('h5')!.textContent!.trim(),
+          notes: Array.from(group.querySelectorAll('p'), (p) => p.textContent!.replace(/\s+/g, ' ').trim()),
+        })),
+      }] as const))
+    );
+    for (const notes of pairs) {
+      for (const id of [notes[0].from, notes[0].to]) {
+        const other = id === notes[0].from ? notes[0].to : notes[0].from;
+        const groups = rows[id].groups.filter((group) => group.title === rows[other].title);
+        expect(groups).toHaveLength(1);
+        expect(groups[0].notes).toEqual(notes.map(({ from, to, note }) =>
+          `${id === from ? '→' : '←'} ${rows[from].title} ${verb} ${rows[to].title} ${note}`.replace(/\s+/g, ' ')
+        ));
+      }
+    }
+  });
+}
+
 test.describe('map list view', () => {
   const list = '#map-list';
 
