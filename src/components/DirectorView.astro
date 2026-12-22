@@ -326,11 +326,21 @@ const yearSpan =
 
   .director-frame-strip {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1px;
     margin-bottom: 4.5rem;
     border: 1px solid var(--border);
     background: var(--border);
+  }
+
+  @media (min-width: 761px) {
+    .director-frame-strip {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
+
+    .director-frame-strip:has(> :only-child) {
+      max-width: 45rem;
+    }
   }
 
   .director-frame-link {
