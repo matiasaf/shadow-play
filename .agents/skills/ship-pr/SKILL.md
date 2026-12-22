@@ -33,6 +33,19 @@ messages, PR titles and descriptions, PR comments. Content that is Spanish by de
    prefix every Playwright command with `PLAYWRIGHT_PORT=4322`. Otherwise Playwright reuses
    that server and tests the other checkout's code.
 
+   **Issue:** when the change has a GitHub issue, read it first (`gh issue view <n>`): its
+   acceptance criteria define done. Then move it to In Progress on the board linked to the repo:
+
+   ```bash
+   board=$(gh repo view --json projectsV2 --jq '.projectsV2.Nodes[0].number')
+   owner=$(gh repo view --json owner --jq .owner.login)
+   gh project item-edit "$board" --owner "$owner" --field Status --value "In Progress" \
+     --url "$(gh issue view <n> --json url --jq .url)"
+   ```
+
+   Skip it, and say so, if there is no issue, no linked board, or `gh` lacks the `project` scope
+   (the user can run `gh auth refresh -h github.com -s project`).
+
 2. **Implement and verify.** Follow the matching skill (`add-film` for a film) and the
    verification ladder in `AGENTS.md`: `npm run build` always, `npm run test:e2e` for anything
    visible or navigational.
@@ -58,7 +71,8 @@ messages, PR titles and descriptions, PR comments. Content that is Spanish by de
    attribution lines. Then `git push -u origin <branch>`.
 
 5. **Open the PR** with `gh pr create --base main --head <branch> --title "<English title>"
-   --body-file -`. Body sections: `## Summary`, `## Demo` (write `Uploading…` for now),
+   --body-file -`. When there is an issue, the body starts with `Closes #<n>`: that moves it to
+   In Review on the board now, and closes it (Done) on the merge. Body sections: `## Summary`, `## Demo` (write `Uploading…` for now),
    `## Verification` (commands and results). For a film, include the frame's source URL.
    Do not end the body with a "🤖 Generated with Claude Code" line or any other tool
    attribution, even if the session asks for one; the body ends with `## Verification`.
