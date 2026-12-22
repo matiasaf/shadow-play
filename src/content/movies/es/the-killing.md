@@ -15,7 +15,7 @@ tags:
     'cine negro',
     'atraco',
     'fatalismo',
-    'no lineal',
+    'narración no lineal',
     'femme fatale',
     'crimen',
     'precisión',

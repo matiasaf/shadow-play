@@ -12,7 +12,7 @@ tips:
   - 'Watch the doublings: Sammy who shadows Caden, Hazel''s house that is always on fire, the actor who becomes more Caden than Caden. Identity here is a hall of mirrors with no exit.'
   - 'Pair it with Adaptation and Barton Fink: three films about an artist who mistakes building the work for living, until mortality kicks the door in.'
 seeds: ['barton-fink', 'vertigo']
-tags: ['the double', 'identity', 'mortality', 'time']
+tags: ['the double', 'identity', 'death', 'time']
 order: 16
 draft: false
 ---

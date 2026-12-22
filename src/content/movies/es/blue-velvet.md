@@ -19,7 +19,7 @@ tags:
     'inocencia',
     'violencia',
     'terror onírico',
-    'noir',
+    'cine negro',
     'el retorno de lo reprimido',
   ]
 connections:

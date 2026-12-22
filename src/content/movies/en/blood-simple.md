@@ -10,7 +10,7 @@ frame: '../../../assets/frames/blood-simple.jpg'
 frameCaption: 'Visser crawling across the asphalt in the glare of headlights, already reduced from private detective to wounded animal: the whole Coen universe begins here, with a man who thinks he controls the crime dragging himself through the mess his own cleverness made.'
 logline: 'A Texas bar owner hires a sleazy private detective to murder his wife and her lover, and a simple betrayal mutates into a nightmare of misread evidence, bad assumptions and bodies that refuse to stay still.'
 rating: 5
-tags: ['neo-noir', 'crime', 'misunderstanding', 'fatalism', 'jealousy', 'greed', 'the double', 'texas']
+tags: ['neo-noir', 'crime', 'misunderstanding', 'fatalism', 'jealousy', 'greed', 'the double', 'Texas']
 connections:
   - slug: 'double-indemnity'
     note: 'Two noir machines powered by adultery, money and murder-for-hire logic. Wilder gives the doomed lovers fatal glamour; the Coens strip the glamour away until desire looks like sweat, cheap rooms and people misreading the evidence in front of them.'

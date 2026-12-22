@@ -10,7 +10,7 @@ frame: '../../../assets/frames/strangers-on-a-train.jpg'
 frameCaption: "The dining car: Bruno leans in over the lunch table and lays out the criss-cross —'you do my murder, I do yours'— while Guy smiles, taking it for a stranger's idle game. The whole film is the contract offered in this single shot: two men and one wish across a white tablecloth."
 logline: "Two strangers meet on a train and one proposes the perfect crime —each murders the other's burden, so neither has a motive— and a tennis player who never agreed discovers he is guilty of a killing he didn't commit."
 rating: 5
-tags: ['the double', 'transferred guilt', 'doppelgänger', 'guilt', 'suspense', 'the criss-cross']
+tags: ['the double', 'transferred guilt', 'guilt', 'suspense', 'the criss-cross']
 connections:
   - slug: 'double-indemnity'
     note: "Two perfect-crime pacts where murder is a contract between two people: Bruno offers the criss-cross, Phyllis and Walter swear to go 'straight down the line'. Both films separate the deed from the desire and reveal that the desire was the real crime."

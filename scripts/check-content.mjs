@@ -1,12 +1,13 @@
 // Checks the invariants BETWEEN content files that the per-file Zod schemas
-// cannot see: en/es pairs, mirrored fields, connections, seeds and directors.
+// cannot see: en/es pairs, mirrored fields, theme tags, connections, seeds and
+// directors.
 // Read-only: it reports problems, it never edits content.
 //
 //   npm run check:content
 //
 // The parser covers the frontmatter subset this repo uses, not all of YAML.
-// Lists may be a one-line flow array of strings (seeds) or a block list; any
-// other shape is an ERROR instead of being silently skipped.
+// Lists may be a flow array of strings (seeds on one line, tags on one or more)
+// or a block list; any other shape is an ERROR instead of being silently skipped.
 
 import { readdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -59,11 +60,34 @@ function slugList(lines, field, itemPattern, file) {
   return slugs;
 }
 
+/** Parses `tags`: a flow array, on one or several lines, or a block list. */
+function tagList(lines, file) {
+  const start = lines.findIndex((line) => line.startsWith('tags:'));
+  if (start === -1) return [];
+  const length = lines.slice(start + 1).findIndex((line) => /^[^\s\-\]#]/.test(line));
+  const end = length === -1 ? lines.length : start + 1 + length;
+  const value = [lines[start].slice('tags:'.length), ...lines.slice(start + 1, end)]
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n')
+    .trim();
+
+  const item = `(?:'(?:[^']|'')*'|"(?:[^"\\\\]|\\\\.)*"|[^\\s'"\\[\\]{},#:-][^'"\\[\\]{},#:\\n]*)`;
+  if (/^\[\s*\]$/.test(value)) return [];
+  if (new RegExp(`^\\[\\s*${item}(?:\\s*,\\s*${item})*\\s*,?\\s*\\](?:\\s+#.*)?$`).test(value)) {
+    return value.slice(1, value.lastIndexOf(']')).match(new RegExp(item, 'g')).map(scalar);
+  }
+  if (new RegExp(`^-\\s+${item}(?:\\s*\\n\\s*-\\s+${item})*$`).test(value)) {
+    return value.split('\n').map((line) => scalar(line.replace(/^\s*-\s+/, '')));
+  }
+  error(file, 'unsupported format for "tags"');
+  return [];
+}
+
 function parseFrontmatter(raw, file) {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!match) {
     error(file, 'missing frontmatter');
-    return { fields: {}, connections: [], seeds: [] };
+    return { fields: {}, tags: [], connections: [], seeds: [] };
   }
   const lines = match[1].split(/\r?\n/);
   const fields = {};
@@ -73,6 +97,7 @@ function parseFrontmatter(raw, file) {
   }
   return {
     fields,
+    tags: tagList(lines, file),
     connections: slugList(lines, 'connections', /^\s*-\s+slug:\s*(.+?)\s*$/, file),
     seeds: slugList(lines, 'seeds', /^\s*-\s+([^:]+?)\s*$/, file),
   };
@@ -111,6 +136,65 @@ function checkPairs({ en, es }, mirrored) {
   }
 }
 
+/**
+ * Movies and watchlist share one theme vocabulary: each English tag has exactly
+ * one Spanish translation and vice versa. Tags are paired by position, so both
+ * files of a pair must list the same themes in the same order.
+ */
+function checkTags(collections) {
+  const names = { en: 'English', es: 'Spanish' };
+  const translations = { en: new Map(), es: new Map() }; // tag -> Map(translation -> files)
+  const spellings = { en: new Map(), es: new Map() }; // lowercased tag -> Map(tag -> file)
+
+  const pair = (lang, tag, translation, file) => {
+    const found = translations[lang].get(tag) ?? new Map();
+    translations[lang].set(tag, found.set(translation, [...(found.get(translation) ?? []), file]));
+  };
+
+  for (const { en, es } of collections) {
+    for (const entries of [en, es]) {
+      const lang = entries === en ? 'en' : 'es';
+      for (const { file, tags } of entries.values()) {
+        for (const [i, tag] of tags.entries()) {
+          if (tags.indexOf(tag) !== i) error(file, `tag "${tag}" is repeated`);
+          const key = tag.toLowerCase();
+          const found = spellings[lang].get(key) ?? new Map();
+          if (!found.has(tag)) spellings[lang].set(key, found.set(tag, file));
+        }
+      }
+    }
+    for (const [slug, a] of en) {
+      const b = es.get(slug);
+      if (!b) continue; // already reported by checkPairs
+      if (a.tags.length !== b.tags.length) {
+        error(b.file, `has ${b.tags.length} tags but en has ${a.tags.length}`);
+        continue;
+      }
+      a.tags.forEach((tag, i) => {
+        pair('en', tag, b.tags[i], b.file);
+        pair('es', b.tags[i], tag, a.file);
+      });
+    }
+  }
+
+  for (const lang of LANGS) {
+    const other = lang === 'en' ? 'es' : 'en';
+    for (const [tag, found] of translations[lang]) {
+      if (found.size < 2) continue;
+      const list = [...found].map(([translation, files]) => `\n    "${translation}" in ${files.join(', ')}`);
+      errors.push(
+        `${names[lang]} tag "${tag}" has ${found.size} ${names[other]} translations; ` +
+          `keep one, and list tags in the same order in both languages:${list.join('')}`
+      );
+    }
+    for (const found of spellings[lang].values()) {
+      if (found.size < 2) continue;
+      const list = [...found].map(([tag, file]) => `"${tag}" (${file})`);
+      errors.push(`${names[lang]} tag is capitalized in ${found.size} ways: ${list.join(', ')}`);
+    }
+  }
+}
+
 // Copied from directorSlug() in src/lib/directors.ts, which imports
 // astro:content and cannot run in plain Node. Keep both in sync.
 function directorSlug(name) {
@@ -134,6 +218,7 @@ const directors = await load('directors');
 checkPairs(movies, ['director', 'year', 'watchedOn', 'rating']);
 checkPairs(watchlist, ['director', 'year', 'order']);
 checkPairs(directors, []);
+checkTags([movies, watchlist]);
 
 for (const lang of LANGS) {
   const studied = movies[lang];

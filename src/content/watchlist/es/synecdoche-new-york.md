@@ -12,7 +12,7 @@ tips:
   - 'Mirá los desdoblamientos: Sammy que sigue a Caden como una sombra, la casa de Hazel siempre en llamas, el actor que termina siendo más Caden que Caden. Acá la identidad es un salón de espejos sin salida.'
   - 'Ponela al lado de Adaptation y Barton Fink: tres películas sobre un artista que confunde construir la obra con vivir, hasta que la muerte le patea la puerta.'
 seeds: ['barton-fink', 'vertigo']
-tags: ['el doble', 'identidad', 'la muerte', 'el tiempo']
+tags: ['el doble', 'identidad', 'la muerte', 'tiempo']
 order: 16
 draft: false
 ---

@@ -10,7 +10,7 @@ frame: '../../../assets/frames/after-hours.jpg'
 frameCaption: 'Paul en la boletería de Spring Street, contando sus noventa y siete centavos bajo un cartel que avisa que el boleto subió a 1,50 a medianoche. La vuelta a casa está ahí nomás, iluminada y en regla, y las reglas cambiaron mientras él no miraba. Todas las puertas de la película funcionan como esta ventanilla.'
 logline: 'Un oficinista aburrido de Manhattan se toma un taxi al centro para ver a una chica que apenas conoce, pierde sus últimos veinte dólares por la ventanilla y pasa una noche en SoHo intentando, sin suerte, volver a su casa.'
 rating: 4
-tags: ['comedia negra', 'pesadilla', 'Kafka', 'Nueva York', 'culpa', 'la ciudad de noche', 'paranoia', 'la turba', 'mundo del arte', 'Scorsese']
+tags: ['comedia negra', 'pesadilla', 'Kafka', 'Nueva York', 'culpa', 'ciudad nocturna', 'paranoia', 'la turba', 'mundo del arte', 'Scorsese']
 connections:
   - slug: 'barton-fink'
     note: 'Dos pesadillas cómicas sobre un tipo que cree que el mundo gira a su alrededor. Barton no escucha al vecino del otro lado de la pared; Paul escucha a todos y no entiende a nadie, así que se la pasa pidiendo perdón a un barrio que ya decidió que el ladrón es él. Las dos encierran al protagonista en un lugar que transpira y hace tic-tac, y las dos lo devuelven al final a un escritorio, sin que nadie le haya explicado la noche.'

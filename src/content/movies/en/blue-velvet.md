@@ -19,7 +19,7 @@ tags:
     'innocence',
     'violence',
     'surreal horror',
-    'noir',
+    'film noir',
     'the return of the repressed',
   ]
 connections:

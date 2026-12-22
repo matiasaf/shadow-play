@@ -12,7 +12,7 @@ tips:
   - 'Fijate en los contrapicados y los angulares: Quinlan parece ocupar todo el aire de cada cuarto.'
   - 'Hay varias versiones: la duración de acá es la de la reconstrucción de 1998, montada a partir del memo de Welles al estudio.'
 seeds: ['double-indemnity', 'sweet-smell-of-success', 'the-killing']
-tags: ['cine noir', 'corrupción', 'la frontera', 'poder']
+tags: ['cine negro', 'corrupción', 'la frontera', 'poder']
 order: 18
 draft: false
 ---

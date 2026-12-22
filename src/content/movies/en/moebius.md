@@ -14,7 +14,7 @@ tags:
   [
     'science fiction',
     'allegory',
-    'argentine cinema',
+    'Argentine cinema',
     'the disappeared',
     'topology',
     'bureaucracy',

@@ -10,7 +10,7 @@ frame: '../../../assets/frames/barton-fink.jpg'
 frameCaption: 'Barton y Charlie sentados juntos en la cama, copa en mano, en la penumbra del Hotel Earle: el vecino cálido y hablando, el escritor sonriendo tieso, ya en otra parte. Toda la película vive en este plano de a dos —el hombre común ahí nomás, y el que dice amarlo mirando para otro lado.'
 logline: 'Un dramaturgo neoyorquino de altos ideales llega a Hollywood a escribir para "el hombre común", se hospeda en un hotel que podría ser el infierno y jamás escucha al hombre común que vive en la pieza de al lado.'
 rating: 5
-tags: ['la vida de la mente', 'bloqueo creativo', 'Hollywood', 'fascismo', 'el hombre común', 'el doble', 'horror surreal']
+tags: ['la vida de la mente', 'bloqueo del escritor', 'Hollywood', 'fascismo', 'el hombre común', 'el doble', 'terror onírico']
 connections:
   - slug: 'strangers-on-a-train'
     note: 'Las dos giran sobre un desconocido afable que se pega al protagonista y resulta ser un asesino. Charlie Meadows, como Bruno, ofrece calidez y un pacto no dicho; y como Guy, Barton está demasiado metido en sí mismo para ver qué es realmente el otro —solo que acá esa ceguera es toda la acusación.'

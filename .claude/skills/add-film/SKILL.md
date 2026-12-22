@@ -42,6 +42,9 @@ resumen final. `watchedOn` por defecto = hoy (ordena el archivo: más reciente p
      las demás películas del mismo director (mismas mayúsculas, iniciales y acentos). De ese
      string se deriva el slug de su página (`/directors/<slug>`) y el cluster del mapa.
    - Recomendados: `originalTitle`, `country`, `runtime`, `rating` (1–5), `tags`, `frameCaption`.
+   - `tags`: reutilizá los temas que ya existen (`grep -rn "'<tema>'" src/content/`) antes de
+     inventar un sinónimo. Cada tag tiene una sola traducción y va en la misma posición en los
+     dos archivos; `npm run check:content` falla si no coinciden.
    - `connections`: lista de `{ slug, note }` hacia otras películas del archivo. El mapa une el
      par en ambos sentidos automáticamente, así que alcanza con declararlo en una; pero la
      conexión solo aparece en la *página individual* de la ficha donde la declarás.

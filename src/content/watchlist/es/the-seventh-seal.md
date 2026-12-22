@@ -12,7 +12,7 @@ tips:
   - 'Mirá cómo Bergman equilibra el terror metafísico con la troupe de cómicos: la gracia y la alegría simples como única respuesta que el Dios callado permite.'
   - 'Ponela contra No Country: acá la Muerte es cortés y tiene cuerpo, allá el destino es el tiro de una moneda; las dos son el universo que llega sin apelación.'
 seeds: ['a-serious-man', 'no-country-for-old-men']
-tags: ['el silencio de Dios', 'la muerte', 'fe', 'el absurdo']
+tags: ['el silencio de Dios', 'la muerte', 'fe', 'lo absurdo']
 order: 10
 draft: false
 ---

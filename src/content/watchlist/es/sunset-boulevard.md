@@ -12,7 +12,7 @@ tips:
   - 'Mirá a Gloria Swanson como el cine mudo penando literalmente en la era sonora: el casting es el sentido.'
   - 'Leé la mansión como una tumba. Wilder filma la decadencia como algo seductor y letal a la vez.'
 seeds: ['double-indemnity']
-tags: ['cine noir', 'Hollywood', 'voz en off', 'decadencia']
+tags: ['cine negro', 'Hollywood', 'voz en off', 'decadencia']
 order: 5
 draft: false
 ---

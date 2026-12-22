@@ -12,7 +12,7 @@ tips:
   - 'Mirá el color: un hombre atrapado en un mundo beige al que lo interrumpen estallidos violentos de azul y rojo. Los bloques de color son el clima emocional.'
   - 'Ponela al lado de Un tipo serio y Barton Fink: hombres sensibles desbordados por fuerzas que no pueden nombrar, pero fijate que Anderson, a diferencia de los Coen, deja que gane la gracia.'
 seeds: ['a-serious-man', 'barton-fink']
-tags: ['ansiedad', 'amor', 'el absurdo', 'soledad']
+tags: ['ansiedad', 'amor', 'lo absurdo', 'soledad']
 order: 13
 draft: false
 ---
