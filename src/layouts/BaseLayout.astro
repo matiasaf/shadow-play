@@ -2,11 +2,16 @@
 import '../styles/global.css';
 import LanguageSwitcher from '../components/LanguageSwitcher.astro';
 import SiteSearch from '../components/SiteSearch.astro';
+import shareCard from '../assets/share-card.jpg';
 import {
   useTranslations,
   localizePath,
   getLangFromUrl,
   stripLangFromPath,
+  absoluteUrl,
+  dateLocale,
+  languages,
+  defaultLang,
   type Lang,
 } from '../i18n/ui';
 
@@ -16,9 +21,18 @@ interface Props {
   lang?: Lang;
   /** 404 pages: kept out of search engines, and the language switch goes to each home. */
   notFound?: boolean;
+  /** Image for link previews; defaults to the site's card. */
+  shareImage?: { src: string; alt: string };
+  ogType?: 'website' | 'article';
 }
 
-const { title, lang = getLangFromUrl(Astro.url), notFound = false } = Astro.props;
+const {
+  title,
+  lang = getLangFromUrl(Astro.url),
+  notFound = false,
+  shareImage = { src: shareCard.src, alt: 'Shadowplay' },
+  ogType = 'website',
+} = Astro.props;
 const t = useTranslations(lang);
 const description = Astro.props.description ?? t('meta.home');
 
@@ -27,6 +41,12 @@ const directors = localizePath('/directors', lang);
 const map = localizePath('/map', lang);
 const upnext = localizePath('/up-next', lang);
 const current = stripLangFromPath(Astro.url.pathname);
+const canonical = absoluteUrl(current, lang, Astro.site);
+const alternates = (Object.keys(languages) as Lang[]).map((code) => ({
+  code,
+  href: absoluteUrl(current, code, Astro.site),
+}));
+const shareImageUrl = new URL(shareImage.src, Astro.site).href;
 const section =
   current === '/' || current.startsWith('/films')
     ? 'films'
@@ -41,7 +61,28 @@ const about = `${home === '/' ? '' : home}/#about`.replace('//', '/');
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    {notFound && <meta name="robots" content="noindex" />}
+    {
+      notFound ? (
+        <meta name="robots" content="noindex" />
+      ) : (
+        <>
+          <link rel="canonical" href={canonical} />
+          {alternates.map(({ code, href }) => (
+            <link rel="alternate" hreflang={code} href={href} />
+          ))}
+          <link rel="alternate" hreflang="x-default" href={absoluteUrl(current, defaultLang, Astro.site)} />
+          <meta property="og:type" content={ogType} />
+          <meta property="og:site_name" content={t('brand')} />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={description} />
+          <meta property="og:url" content={canonical} />
+          <meta property="og:locale" content={dateLocale[lang].replace('-', '_')} />
+          <meta property="og:image" content={shareImageUrl} />
+          <meta property="og:image:alt" content={shareImage.alt} />
+          <meta name="twitter:card" content="summary_large_image" />
+        </>
+      )
+    }
     <slot name="head" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
