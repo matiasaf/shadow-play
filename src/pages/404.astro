@@ -1,0 +1,12 @@
+---
+import NotFoundView from '../components/NotFoundView.astro';
+---
+
+<NotFoundView lang="en">
+  {/* Static hosts serve this one file for every missing URL: hand Spanish ones to /es/404/. */}
+  <script is:inline slot="head">
+    if (/^\/es(\/|$)/.test(location.pathname)) {
+      location.replace('/es/404/?from=' + encodeURIComponent(location.pathname + location.search));
+    }
+  </script>
+</NotFoundView>

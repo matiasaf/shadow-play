@@ -1,0 +1,90 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { useTranslations, localizePath, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const links = [
+  { href: localizePath('/', lang), label: t('nav.films') },
+  { href: localizePath('/directors/', lang), label: t('nav.directors') },
+  { href: localizePath('/map/', lang), label: t('nav.map') },
+  { href: localizePath('/up-next/', lang), label: t('nav.upnext') },
+];
+---
+
+<BaseLayout
+  title={`${t('notFound.title')} — ${t('brand')}`}
+  description={t('notFound.intro')}
+  lang={lang}
+  notFound
+>
+  <slot name="head" slot="head" />
+  <section class="wrap not-found">
+    <p class="eyebrow">{t('notFound.eyebrow')}</p>
+    <h1>{t('notFound.title')}</h1>
+    <p class="not-found-intro">{t('notFound.intro')}</p>
+    <nav aria-label={t('notFound.navLabel')}>
+      {
+        links.map((link) => (
+          <a href={link.href}>
+            {link.label} <span aria-hidden="true">→</span>
+          </a>
+        ))
+      }
+    </nav>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    padding-block: clamp(4rem, 9vw, 7rem);
+  }
+
+  .not-found h1 {
+    font-size: clamp(3rem, 8vw, 7rem);
+    line-height: 0.9;
+    text-align: left;
+  }
+
+  .not-found-intro {
+    max-width: 36rem;
+    margin-top: 2rem;
+    color: var(--text-soft);
+    font-family: var(--font-serif);
+    font-size: clamp(1.05rem, 1.7vw, 1.25rem);
+    font-style: italic;
+    line-height: 1.65;
+  }
+
+  .not-found nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 1rem;
+    margin-top: 3rem;
+  }
+
+  .not-found nav a {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem;
+    background: rgba(21, 20, 17, 0.72);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .not-found nav a:hover {
+    border-color: var(--accent-muted);
+    color: var(--accent);
+  }
+</style>

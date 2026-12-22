@@ -11,7 +11,7 @@ actualizar su fila al terminar.
 |------|--------|-----------|----------|------------|--------|
 | 001 | Chequeo de integridad del contenido (`check:content`) | P1 | S | — | DONE: `scripts/check-content.mjs`, corre en CI; documentado en `AGENTS.md` (`CLAUDE.md` ya no lista comandos); `seeds` acepta listas de una línea |
 | 002 | CI en GitHub Actions (build + typecheck + contenido + e2e) | P1 | S | 001 (soft) | IN PROGRESS: `ci.yml` con `check:content` + build + e2e (+ demos en PR); falta `astro check` |
-| 003 | `<head>` completo (canonical/hreflang/OG), sitemap, 404, escape JSON del mapa | P2 | M | URL de producción (operador) | TODO |
+| 003 | `<head>` completo (canonical/hreflang/OG), sitemap, 404, escape JSON del mapa | P2 | M | URL de producción (operador) | IN PROGRESS: 404 bilingüe hecho (issue #41); falta el resto, que necesita la URL |
 | 004 | Sincronizar CLAUDE.md y README | P3 | S | mejor al final (001-003) | TODO |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (con motivo en una línea) | REJECTED (con rationale)
