@@ -1,0 +1,13 @@
+---
+import NotFoundView from '../../components/NotFoundView.astro';
+---
+
+<NotFoundView lang="es">
+  {/* Put back the address that src/pages/404.astro came from, so a typo can be fixed. */}
+  <script is:inline slot="head">
+    {
+      const from = new URLSearchParams(location.search).get('from');
+      if (from && /^\/es(\/|$)/.test(from)) history.replaceState(null, '', from);
+    }
+  </script>
+</NotFoundView>

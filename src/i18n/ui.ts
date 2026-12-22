@@ -106,6 +106,12 @@ export const ui = {
     'director.dossier': 'Director file',
     'director.born': 'b.',
 
+    'notFound.eyebrow': 'Error 404',
+    'notFound.title': 'Missing reel',
+    'notFound.intro':
+      "This page isn't in the archive. The link may be old, or the address may have a typo.",
+    'notFound.navLabel': 'Where to go from here',
+
     'film.back': 'Back to the archive',
     'film.studyFile': 'Study file',
     'film.studyFrame': 'Study frame',
@@ -329,6 +335,12 @@ export const ui = {
       'Ficha del director pendiente. Por ahora, hablan sus películas.',
     'director.dossier': 'Legajo de director',
     'director.born': 'n.',
+
+    'notFound.eyebrow': 'Error 404',
+    'notFound.title': 'Falta un rollo',
+    'notFound.intro':
+      'Esta página no está en el archivo. Puede que el enlace sea viejo o que la dirección tenga un error.',
+    'notFound.navLabel': 'Cómo seguir',
 
     'film.back': 'Volver al archivo',
     'film.studyFile': 'Ficha de estudio',
