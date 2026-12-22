@@ -12,11 +12,11 @@ logline: 'A crew of kids surviving on hustles and petty theft in 1990s Buenos Ai
 rating: 4
 tags:
   [
-    'argentine cinema',
-    'new argentine cinema',
+    'Argentine cinema',
+    'new Argentine cinema',
     'marginality',
     'realism',
-    'buenos aires',
+    'Buenos Aires',
     'friendship',
     'fatalism',
   ]

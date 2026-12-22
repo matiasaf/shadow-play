@@ -15,7 +15,7 @@ tags:
     'film noir',
     'heist',
     'fatalism',
-    'nonlinear',
+    'nonlinear narrative',
     'femme fatale',
     'crime',
     'precision',

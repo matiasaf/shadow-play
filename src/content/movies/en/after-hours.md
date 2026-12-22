@@ -10,7 +10,7 @@ frame: '../../../assets/frames/after-hours.jpg'
 frameCaption: "Paul at the Spring Street token booth, counting his ninety-seven cents under a sign that says the fare went up to $1.50 at midnight. The way home is right there, lit up and lawful, and the rules changed while he wasn't looking. Every door in the film works like this window."
 logline: 'A bored Manhattan word processor takes a cab downtown to meet a woman he barely knows, loses his last twenty dollars out the window, and spends one night in SoHo trying, and failing, to get back home.'
 rating: 4
-tags: ['black comedy', 'nightmare', 'Kafka', 'New York', 'guilt', 'the city at night', 'paranoia', 'the mob', 'art world', 'Scorsese']
+tags: ['black comedy', 'nightmare', 'Kafka', 'New York', 'guilt', 'nocturnal city', 'paranoia', 'the mob', 'art world', 'Scorsese']
 connections:
   - slug: 'barton-fink'
     note: "Two comic nightmares about a man who thinks the world is about him. Barton can't hear the neighbor through the wall; Paul hears everyone and understands no one, so he keeps apologizing to a neighborhood that has already made him the burglar. Both films lock their hero inside a place that sweats and ticks, and both end with him back at a desk, as if the night had never been explained to him."

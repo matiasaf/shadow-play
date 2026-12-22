@@ -10,7 +10,7 @@ frame: '../../../assets/frames/prisoners.jpg'
 frameCaption: "Keller Dover in the derelict apartment, between raw plywood and stained tile, turning to look at whoever has just come in. He built this room himself, board by board, to make another man talk; the look is that of a father already halfway into the prison he believes he is guarding. Villeneuve and Deakins make the cell and the jailer the same color."
 logline: "When two little girls vanish on Thanksgiving, a father who has prepared his whole life for disaster takes justice into his own hands, while a detective with no faith in anything follows a maze that leads back into the town's own basements."
 rating: 4
-tags: ['vigilantism', 'torture', 'faith', 'fatherhood', 'the maze', 'guilt', 'suburbia', 'Deakins']
+tags: ['vigilantism', 'torture', 'faith', 'parenthood', 'the maze', 'guilt', 'suburbia', 'Deakins']
 connections:
   - slug: 'enemy'
     note: "Villeneuve's two films from 2013, shot back to back and opposite in scale. Prisoners spreads a man's breakdown across a whole town in a rainy procedural; Enemy shrinks it to one apartment and a double. Both are mazes, and in both the exit is a man finally seeing what he has done."

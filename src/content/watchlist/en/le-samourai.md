@@ -12,7 +12,7 @@ tips:
   - 'Watch the ritual of his routine: the hat, the trench coat, the keys, the caged bird. Repetition is characterization.'
   - "Pair it with Heat and Rio Bravo: men defined by the rules they keep even when no one is watching."
 seeds: ['heat', 'rio-bravo']
-tags: ['craft', 'the professional', 'ritual', 'solitude']
+tags: ['craft', 'the professional', 'ritual', 'loneliness']
 order: 8
 draft: false
 ---

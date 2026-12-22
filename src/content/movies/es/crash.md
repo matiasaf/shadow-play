@@ -17,7 +17,7 @@ tags:
     'pulsión de muerte',
     'deseo',
     'el automóvil',
-    'body horror',
+    'horror corporal',
     'erotismo',
     'trauma',
     'repetición',

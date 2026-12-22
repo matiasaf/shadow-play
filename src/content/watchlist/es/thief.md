@@ -12,7 +12,7 @@ tips:
   - 'Fijate en el paisaje nocturno de neón y lluvia: acá nace la ciudad nocturna de Heat.'
   - 'Escuchá la música de Tangerine Dream como el pulso interior del personaje, no solo como atmósfera.'
 seeds: ['heat']
-tags: ['oficio', 'robo', 'ciudad nocturna', 'masculinidad']
+tags: ['oficio', 'atraco', 'ciudad nocturna', 'masculinidad']
 order: 7
 draft: false
 ---

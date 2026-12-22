@@ -10,7 +10,7 @@ frame: '../../../assets/frames/strangers-on-a-train.jpg'
 frameCaption: 'El vagón comedor: Bruno se inclina sobre la mesa y propone el cruce —"vos hacés mi crimen, yo hago el tuyo"— mientras Guy sonríe, tomándolo por el juego ocioso de un desconocido. Toda la película es el contrato que se ofrece en este plano: dos hombres y un solo deseo sobre un mantel blanco.'
 logline: 'Dos desconocidos se encuentran en un tren y uno propone el crimen perfecto —cada uno mata la carga del otro, así ninguno tiene motivo— y un tenista que nunca aceptó descubre que es culpable de un asesinato que no cometió.'
 rating: 5
-tags: ['el doble', 'culpa transferida', 'doppelgänger', 'culpa', 'suspenso', 'el cruce']
+tags: ['el doble', 'culpa transferida', 'culpa', 'suspenso', 'el cruce']
 connections:
   - slug: 'double-indemnity'
     note: 'Dos pactos de crimen perfecto donde el asesinato es un contrato entre dos personas: Bruno ofrece el cruce, Phyllis y Walter juran ir "derecho hasta el final". Las dos películas separan el acto del deseo y revelan que el deseo era el verdadero crimen.'

@@ -12,7 +12,7 @@ tips:
   - 'Esperá a que la cítara deje de sonar rara y empiece a sonar inevitable; ahí lleva toda la ironía de la película.'
   - 'Tené presente Miller’s Crossing: es la misma pregunta por la lealtad contra saber demasiado.'
 seeds: ['double-indemnity', 'millers-crossing']
-tags: ['cine noir', 'traición', 'ciudad en ruinas', 'amistad']
+tags: ['cine negro', 'traición', 'ciudad en ruinas', 'amistad']
 order: 4
 draft: false
 ---

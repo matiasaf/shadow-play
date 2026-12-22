@@ -12,7 +12,7 @@ tips:
   - 'Fijate cómo cambia la luz a medida que avanza la película, de un aspecto natural al brillo de una publicidad.'
   - 'Pensá en Eli Sunday: el predicador y el conductor, y el negocio que otro hace con su voz.'
 seeds: ['12-angry-men', 'sweet-smell-of-success', 'there-will-be-blood']
-tags: ['televisión', 'el profeta', 'poder mediático', 'el absurdo']
+tags: ['televisión', 'el profeta', 'poder mediático', 'lo absurdo']
 order: 20
 draft: false
 ---

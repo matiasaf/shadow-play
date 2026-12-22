@@ -12,7 +12,7 @@ tips:
   - 'Mirá a su femme fatale al lado de la de Double Indemnity: misma gravedad, otra máscara.'
   - 'Escuchá los diálogos fatalistas: los personajes narran su propia condena como si fuera el clima.'
 seeds: ['double-indemnity', 'vertigo']
-tags: ['cine noir', 'fatalismo', 'femme fatale', 'el pasado']
+tags: ['cine negro', 'fatalismo', 'femme fatale', 'el pasado']
 order: 6
 draft: false
 ---

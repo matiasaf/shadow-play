@@ -16,7 +16,7 @@ tags:
     'nuevo cine argentino',
     'marginalidad',
     'realismo',
-    'buenos aires',
+    'Buenos Aires',
     'amistad',
     'fatalismo',
   ]

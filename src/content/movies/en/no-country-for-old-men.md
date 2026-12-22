@@ -10,7 +10,7 @@ frame: '../../../assets/frames/no-country-for-old-men.jpg'
 frameCaption: "Chigurh looks upward with the calm of someone who has already settled the question: not toward God, not toward fate —he believes himself to be both. The low angle and the hard geometry of the motel make him a fact of the universe, something that was always going to be here and requires no explanation."
 logline: "A West Texas welder stumbles on the aftermath of a drug deal gone wrong, takes the money, and triggers a pursuit by an unstoppable killer that an aging sheriff watches, helpless, from the edge of a world he no longer recognizes."
 rating: 5
-tags: ['fate', 'violence', 'nihilism', 'West Texas', 'evil', 'the coin flip', 'moral collapse', 'aging', 'Cormac McCarthy', 'no resolution', 'pursuit']
+tags: ['fate', 'violence', 'nihilism', 'Texas', 'evil', 'the coin flip', 'moral collapse', 'aging', 'Cormac McCarthy', 'no resolution', 'pursuit']
 connections:
   - slug: 'millers-crossing'
     note: "Two Coen visions of control under violence. Tom Reagan plays every angle and, for a while, succeeds; Llewelyn Moss tries the same and is wrong from the first step. The difference is Chigurh: there's no angle that accounts for him. Miller's Crossing is about a man who bends fate; No Country is about a fate that has no bend."

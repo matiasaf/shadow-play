@@ -43,6 +43,9 @@ Antes de editar:
 
 - Un film, director o entrada de watchlist existe en los dos idiomas con el mismo slug.
 - Los slugs son neutrales al idioma. `connections` y `seeds` usan esos slugs.
+- Películas y watchlist comparten un vocabulario de temas: cada tag en inglés tiene una única
+  traducción al español y viceversa. Los `tags` van en el mismo orden en los dos archivos;
+  reutilizá uno existente antes de crear un sinónimo.
 - El nombre del director debe coincidir exactamente en todas sus películas; su URL deriva de
   `directorSlug()`.
 - Cualquier texto nuevo de UI se agrega a `src/i18n/ui.ts` en `en` y `es`, y las rutas usan
@@ -84,8 +87,8 @@ estado separados.
 ## Escalera de verificación
 
 - Siempre: `npm run harness:verify` y el chequeo más cercano al cambio.
-- Contenido (`src/content/**`): `npm run check:content` (pares en/es, campos espejo, connections,
-  seeds, directores); sólo lectura.
+- Contenido (`src/content/**`): `npm run check:content` (pares en/es, campos espejo, tags,
+  connections, seeds, directores); sólo lectura.
 - Contenido, schemas, rutas, componentes o configuración compartida: `npm run build`.
 - Conducta visible o navegación: `npm run test:focused`; para cambios amplios, `npm run test:e2e`.
 - Dependencias, configuración, release o cambios de gran alcance: build y suite e2e completa.

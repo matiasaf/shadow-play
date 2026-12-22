@@ -85,7 +85,7 @@ Each film has one Markdown file **per language** under `src/content/movies/<lang
 | `frameCaption`  | no       | Why that frame sums up the film                         |
 | `logline`       | yes      | The film in one sentence, in your words                 |
 | `rating`        | no       | Your 1–5 score                                          |
-| `tags`          | no       | Themes and motifs (feed the connection map)             |
+| `tags`          | no       | Themes and motifs (feed the map); same order in en/es   |
 | `connections`   | no       | Links to other films + why they connect                 |
 | `externalComments` | no    | Curated external comments, with source, quote and URL    |
 | `videos`        | no       | Curated videos, usually YouTube links                    |

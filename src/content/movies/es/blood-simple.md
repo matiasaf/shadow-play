@@ -10,7 +10,7 @@ frame: '../../../assets/frames/blood-simple.jpg'
 frameCaption: 'Visser arrastrándose por el asfalto bajo el resplandor de los faros, ya reducido de detective privado a animal herido: todo el universo Coen empieza acá, con un hombre que cree controlar el crimen arrastrándose por el desastre que produjo su propia viveza.'
 logline: 'El dueño de un bar texano contrata a un detective privado miserable para asesinar a su mujer y a su amante, y una traición simple muta en una pesadilla de pruebas mal leídas, suposiciones torpes y cuerpos que no terminan de quedarse quietos.'
 rating: 5
-tags: ['neo-noir', 'crimen', 'malentendido', 'fatalismo', 'celos', 'codicia', 'el doble', 'texas']
+tags: ['neo-noir', 'crimen', 'malentendido', 'fatalismo', 'celos', 'codicia', 'el doble', 'Texas']
 connections:
   - slug: 'double-indemnity'
     note: 'Dos máquinas noir movidas por adulterio, dinero y lógica de asesinato por encargo. Wilder les da glamour fatal a los amantes condenados; los Coen sacan el glamour hasta que el deseo queda hecho de sudor, cuartos baratos y gente leyendo mal la evidencia que tiene delante.'

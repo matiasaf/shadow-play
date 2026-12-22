@@ -10,7 +10,7 @@ frame: '../../../assets/frames/there-will-be-blood.jpg'
 frameCaption: "Daniel Plainview sits on a folding chair, his back to us, watching his derrick burn while his men scramble in the distance. His son has just gone deaf in the blast, and Daniel is not with him: he is here, calm, almost at rest, contemplating the fire as proof of what lies underneath. The whole film is in that posture —a man who has already chosen the oil over everyone."
 logline: "A silver prospector turned oilman builds an empire across the California desert at the turn of the century, and in a small town ruled by a young preacher he finds the only rival as hungry as he is."
 rating: 5
-tags: ['capitalism', 'religion', 'ambition', 'misanthropy', 'fathers and sons', 'oil', 'rivalry', 'the American West', 'Upton Sinclair', 'solitude', 'performance']
+tags: ['capitalism', 'religion', 'ambition', 'misanthropy', 'fathers and sons', 'oil', 'rivalry', 'the American West', 'Upton Sinclair', 'loneliness', 'performance']
 connections:
   - slug: 'no-country-for-old-men'
     note: "Same year, same West Texas light —the two films were shot near Marfa at the same time. Both strip the American West down to a man and a force he can't stop. In No Country the force is Chigurh and the man is the sheriff who can't read him; in There Will Be Blood the force lives inside the protagonist. Bell watches evil from the outside; Plainview is what he would have seen."
