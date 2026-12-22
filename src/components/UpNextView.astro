@@ -464,8 +464,6 @@ let counter = 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1px;
-    border: 1px solid var(--border);
-    background: var(--border);
     list-style: none;
     margin: 0;
     padding: 0;
@@ -476,6 +474,8 @@ let counter = 0;
     min-width: 0;
     flex-direction: column;
     gap: 0.5rem;
+    /* Drawn on the card, not as the list's background, so an odd count leaves no filled cell. */
+    box-shadow: 0 0 0 1px var(--border);
     background: var(--bg-soft);
     padding: clamp(1.5rem, 3vw, 2.2rem);
   }
