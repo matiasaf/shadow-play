@@ -143,6 +143,13 @@ const about = `${home === '/' ? '' : home}/#about`.replace('//', '/');
         flex-wrap: wrap;
       }
 
+      @media (min-width: 961px) and (max-width: 1120px) {
+        .header-end,
+        .site-nav {
+          gap: 1rem;
+        }
+      }
+
       @media (max-width: 960px) {
         .site-header .wrap {
           flex-wrap: wrap;
