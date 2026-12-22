@@ -106,13 +106,16 @@ const filmCount = directors.reduce((total, director) => total + director.films.l
     margin-bottom: 1.5rem;
   }
 
+  .directors-heading {
+    container-type: inline-size;
+  }
+
   .directors-intro h1 {
-    max-width: 9ch;
+    width: min-content;
     font-size: clamp(3.6rem, 7vw, 6.4rem);
     font-weight: 900;
     line-height: 0.9;
     text-align: left;
-    overflow-wrap: anywhere;
     text-transform: uppercase;
   }
 
@@ -350,7 +353,7 @@ const filmCount = directors.reduce((total, director) => total + director.films.l
 
   @media (max-width: 760px) {
     .directors-intro h1 {
-      font-size: clamp(3rem, 15vw, 4.7rem);
+      font-size: min(15cqi, 4.7rem);
     }
 
     .director-card-body {
