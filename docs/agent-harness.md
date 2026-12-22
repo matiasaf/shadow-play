@@ -37,8 +37,8 @@ Requisitos: Git y Node `>=22.12.0`. El lockfile hace de npm la única ruta sopor
 - Sólo diagnóstico, sin escribir: `npm run harness:verify`
 
 `harness:init` es idempotente: valida Node, ejecuta `npm ci`, instala mediante el CLI local el Chromium administrado
-por Playwright y prueba verifier, build y el spec enfocado. Escribe sólo dependencias, caches y
-artefactos ignorados del repo. Puede requerir red, pero nunca sudo ni cambios globales. Si la
+por Playwright y prueba verifier, build y el spec enfocado.
+Puede requerir red, pero nunca sudo ni cambios globales. Si la
 descarga del browser falla en Linux por librerías del sistema, detenete con el diagnóstico;
 no uses `--with-deps` ni eleves privilegios sin autorización.
 
@@ -46,6 +46,15 @@ El gate de arranque prueba cuatro resultados: `npm run dev` tiene configuración
 el build, Playwright puede ejecutar un test, `PROGRESS.md` expone el estado, y su campo
 `Next action` identifica una sola acción. Secretos sólo se cargan localmente desde `.env`; el
 desarrollo normal, build y e2e no necesitan servicios externos.
+
+## Local branch policy
+
+Run `npm run hooks:install` once per clone (also included in `harness:init`). The Git
+`reference-transaction` hook is shared across worktrees. It checks new local branches
+against the prefixes in `AGENTS.md`, exempts `main` and allows updates to existing branches.
+Remote refs and tags are unaffected. If you already have a different hook or a custom
+hooks directory, integrate `.githooks/reference-transaction` into your hook manually.
+Run `npm run test:branches` to verify the policy in a temporary repository.
 
 ## Estado entre sesiones
 

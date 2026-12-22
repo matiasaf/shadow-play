@@ -62,6 +62,9 @@ Antes de editar:
   por la ficha actual.
 - La voz editorial es estudio crítico en primera persona: inglés neutro y español rioplatense.
 - Para agregar una película o un frame, seguí `.agents/skills/add-film/SKILL.md`.
+- Before creating a branch or worktree, run `npm run hooks:install`. Use `feat/` for features,
+  `bugs/` or `fix/` for fixes, and `film/`, `chore/` or `docs/` for their respective changes.
+  Never prepend `codex/` or another tool prefix.
 - Toda película o feature se entrega con `.agents/skills/ship-pr/SKILL.md`: worktree y rama
   desde `origin/main`, push, PR y GIF del demo en la descripción del PR.
 - Todo lo que llega a git o GitHub (ramas, commits, títulos y descripciones de PR,

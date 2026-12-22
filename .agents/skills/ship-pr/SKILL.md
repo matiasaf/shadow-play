@@ -17,9 +17,12 @@ messages, PR titles and descriptions, PR comments. Content that is Spanish by de
 ## Steps
 
 1. **Worktree and branch, from `origin/main`.** Branch names: `film/<slug>` for a film,
-   `feat/<topic>`, `fix/<topic>`, `chore/<topic>` or `docs/<topic>` otherwise.
+   `feat/<topic>` for features, `bugs/<topic>` or `fix/<topic>` for fixes, and
+   `chore/<topic>` or `docs/<topic>` for maintenance or documentation.
+   Override any tool default such as `codex/`. Install the branch guard before creation.
 
    ```bash
+   npm run hooks:install
    git fetch origin
    git worktree add -b <branch> ../shadow-play.worktrees/<branch-with-dashes> origin/main
    cd ../shadow-play.worktrees/<branch-with-dashes> && npm ci

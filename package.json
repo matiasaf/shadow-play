@@ -17,6 +17,8 @@
     "test:focused": "playwright test tests/e2e/basic.spec.ts",
     "test:e2e:ui": "playwright test --ui",
     "demo": "node scripts/demo.mjs",
+    "hooks:install": "node scripts/install-branch-hook.mjs",
+    "test:branches": "node --test scripts/branch-hook.test.mjs",
     "harness:init": "node scripts/harness-init.mjs",
     "harness:verify": "node scripts/verify-harness.mjs",
     "astro": "astro"
