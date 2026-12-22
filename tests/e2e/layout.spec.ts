@@ -43,3 +43,30 @@ test.describe('desktop layout', () => {
     expect(box?.height).toBeLessThanOrEqual(90);
   });
 });
+
+for (const route of ['/directors/', '/es/directors/']) {
+  test(`the heading keeps whole words on ${route}`, async ({ page }) => {
+    await page.goto(route);
+    const heading = page.locator('.directors-intro h1');
+    await expect(heading).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    for (const width of [320, 390, 512, 768, 901, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 664 });
+      const splitWords = await heading.evaluate((title) => {
+        const text = title.firstChild!;
+        const range = document.createRange();
+        const split: string[] = [];
+        for (const match of text.textContent!.matchAll(/\S+/g)) {
+          range.setStart(text, match.index);
+          range.setEnd(text, match.index + match[0].length);
+          if (range.getClientRects().length > 1) split.push(match[0]);
+        }
+        return split;
+      });
+      expect.soft(splitWords, `${width}px`).toEqual([]);
+      const overflow = await heading.evaluate((el) => el.scrollWidth - el.parentElement!.clientWidth);
+      expect.soft(overflow, `${width}px`).toBeLessThanOrEqual(0);
+    }
+  });
+}
