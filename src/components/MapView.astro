@@ -391,6 +391,11 @@ const config = {
         <div>
           <strong>{t('map.readingTitle')}</strong>
           <span>{t('map.readingHelp')}</span>
+          {mostCited && (
+            <button type="button" class="map-start" data-start={mostCited.id}>
+              {t('map.suggestCited')} · {mostCited.title} ↗
+            </button>
+          )}
           <div class="map-view-toggle" role="group" aria-label={t('map.viewLabel')}>
             <button type="button" data-view="map" aria-pressed="true">{t('map.viewMap')}</button>
             <button type="button" data-view="list" aria-pressed="false">{t('map.viewList')}</button>
@@ -1164,7 +1169,7 @@ const config = {
       function focusNode(item: GraphNode | undefined) {
         if (!item || typeof item.x !== 'number' || typeof item.y !== 'number') return;
         const place = restOf(item);
-        const scale = width < 620 ? 0.72 : 0.92;
+        const scale = Math.min(1.6, width / 180);
         const transform = d3.zoomIdentity
           .translate(width / 2 - place.x * scale, height / 2 - place.y * scale)
           .scale(scale);
@@ -1310,6 +1315,7 @@ const config = {
 
       function select(id: string | null, focus = false) {
         selected = id;
+        node.classed('is-selected', (item) => item.id === id);
         applyHighlight();
         if (!id) {
           if (activeTag) fillTagPanel(activeTag);
@@ -1323,6 +1329,18 @@ const config = {
         updatePeek();
         if (focus) focusNode(nodes.find((item) => item.id === id));
       }
+
+      function startAt(id: string) {
+        select(id, true);
+        if (!isExpanded()) {
+          workspace.querySelector('.map-stage')?.scrollIntoView({
+            block: 'center', behavior: reduceMotion ? 'instant' : 'smooth',
+          });
+        }
+      }
+
+      const startButton = workspace.querySelector<HTMLButtonElement>('[data-start]');
+      startButton?.addEventListener('click', () => startAt(startButton.dataset.start!));
 
       const themeSelect = document.getElementById('map-theme') as HTMLSelectElement | null;
 
@@ -1532,7 +1550,7 @@ const config = {
           button.append(kicker, title);
           button.addEventListener('click', () => {
             if (suggestion.tag) setTag(suggestion.tag);
-            else if (suggestion.id) select(suggestion.id, true);
+            else if (suggestion.id) startAt(suggestion.id);
           });
           li.appendChild(button);
           list.appendChild(li);
@@ -2096,8 +2114,11 @@ const config = {
   .map-stats div { display: flex; flex-direction: column-reverse; gap: 0.25rem; }
   .map-stats dt { color: var(--text-faint); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; }
   .map-stats dd { color: var(--accent); font-family: var(--font-serif); font-size: 2.2rem; font-weight: 700; line-height: 1; }
-  .map-wrap { padding-bottom: 5rem; }
+  .map-wrap { scroll-margin-top: 5rem; padding-bottom: 5rem; }
   .map-toolbar { display: grid; grid-template-columns: minmax(14rem, 1fr) auto; align-items: stretch; border: 1px solid var(--border); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; background: rgba(17, 16, 14, 0.86); overflow: hidden; }
+  .map-start { justify-self: start; margin-top: 0.4rem; border: 0; padding: 0.35rem 0; background: transparent; color: var(--accent); font-size: 0.85rem; text-align: left; cursor: pointer; }
+  .map-start:hover { text-decoration: underline; }
+  .is-list .map-start, #map-workspace:not([data-map-ready]) .map-start { display: none; }
   .map-toolbar-copy { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.2rem; min-width: 0; }
   .map-toolbar-copy > div { display: grid; gap: 0.1rem; }
   .map-toolbar-index { display: grid; place-items: center; width: 2.35rem; height: 2.35rem; border: 1px solid var(--accent-muted); color: var(--accent); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.15em; }
@@ -2345,5 +2366,11 @@ const config = {
   #graph .node.is-active .director-halo { fill: rgba(244, 208, 138, 0.09); stroke-opacity: 0.9; }
   #graph .node.is-near .director-core, #graph .node.is-near .film-card { stroke: var(--accent-muted); stroke-width: 2; }
   #graph .node:focus-visible { outline: none; }
-  #graph .node:focus-visible .director-halo, #graph .node:focus-visible .film-card { stroke: var(--accent-strong); stroke-width: 3; }
+  #graph .node.is-selected { opacity: 1; }
+  #graph .node:is(.is-selected, :focus-visible) :is(.director-halo, .film-card) {
+    vector-effect: non-scaling-stroke;
+    stroke: var(--accent-strong);
+    stroke-opacity: 1;
+    stroke-width: 3;
+  }
 </style>
