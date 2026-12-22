@@ -504,6 +504,12 @@ export function localizePath(path: string, lang: Lang): string {
   return clean === '/' ? `/${lang}` : `/${lang}${clean}`;
 }
 
+/** Absolute URL of a neutral path in a language, with the trailing slash production serves. */
+export function absoluteUrl(path: string, lang: Lang, site: URL | undefined): string {
+  const localized = localizePath(path, lang);
+  return new URL(localized.endsWith('/') ? localized : `${localized}/`, site).href;
+}
+
 /** Locale tag for Intl date formatting. */
 export const dateLocale: Record<Lang, string> = {
   en: 'en-US',

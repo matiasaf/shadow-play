@@ -1,5 +1,6 @@
 ---
 import { render } from 'astro:content';
+import { getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Frame from './Frame.astro';
 import { useTranslations, localizePath, dateLocale, type Lang } from '../i18n/ui';
@@ -54,6 +55,11 @@ const metaParts = [
   data.country,
   data.runtime ? `${data.runtime} min` : null,
 ].filter(Boolean);
+// Link previews: the study's own frame, cropped to the 1.91:1 that social cards use.
+const shareImage = data.frame && {
+  src: (await getImage({ src: data.frame, width: 1200, height: 630, fit: 'cover', format: 'jpeg' })).src,
+  alt: `${t('film.frameAlt')} ${data.title}`,
+};
 const connectionCount = data.connections.length;
 // Up Next entries this study put on the list (the reverse of their `seeds`), in curated order.
 const leadsTo = (await getWatchlist(lang)).filter((e) => e.data.seeds.includes(slugOf(movie)));
@@ -92,7 +98,7 @@ function youtubeEmbedUrl(url: string): string | null {
 }
 ---
 
-<BaseLayout title={`${data.title} — ${t('brand')}`} description={data.logline} lang={lang}>
+<BaseLayout title={`${data.title} — ${t('brand')}`} description={data.logline} lang={lang} shareImage={shareImage} ogType="article">
   <article class="film-page">
     <div class="wrap film-backbar">
       <a href={homeHref} class="back-link" data-back-link
