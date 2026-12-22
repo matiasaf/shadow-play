@@ -1,8 +1,13 @@
 ---
 import { languages, getLangFromUrl, stripLangFromPath, localizePath, type Lang } from '../i18n/ui';
 
+interface Props {
+  /** Language-neutral path to switch to; defaults to the current page. */
+  path?: string;
+}
+
 const current = getLangFromUrl(Astro.url);
-const neutralPath = stripLangFromPath(Astro.url.pathname);
+const neutralPath = Astro.props.path ?? stripLangFromPath(Astro.url.pathname);
 const order: Lang[] = ['en', 'es'];
 ---
 

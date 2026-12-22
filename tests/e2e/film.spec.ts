@@ -141,3 +141,43 @@ test('the watched date is the calendar date of the study', async ({ page }) => {
     .filter({ has: page.locator('a[href="/films/heat/"]') });
   await expect(heatGroup.locator('h3')).toHaveText('June 2026');
 });
+
+for (const { lang, path, upNext, heading } of [
+  { lang: 'en', path: '/films/heat/', upNext: '/up-next/', heading: 'Where it leads' },
+  { lang: 'es', path: '/es/films/heat/', upNext: '/es/up-next/', heading: 'Hacia dónde lleva' },
+]) {
+  test(`a study lists the Up Next films it seeded (${lang})`, async ({ page }) => {
+    // Up Next is the reference: every card whose seeds link back to this study.
+    await page.goto(upNext);
+    const expected = await page
+      .locator('.upnext-card')
+      .filter({ has: page.locator(`.upnext-seeds a[href="${path}"]`) })
+      .evaluateAll((cards) => cards.map((card) => card.id));
+    expect(expected.length).toBeGreaterThan(1);
+
+    await page.goto(path);
+    const section = page.locator('#study-leads-to');
+    await expect(section.getByRole('heading', { level: 2, name: heading })).toBeVisible();
+    await expect(page.locator('.study-rail a[href="#study-leads-to"]')).toHaveText(heading);
+    const links = section.locator('a');
+    const hrefs = await links.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
+    // Threads regroup the cards on Up Next, so compare the set, not the order.
+    expect([...hrefs].sort()).toEqual(expected.map((slug) => `${upNext}#${slug}`).sort());
+
+    // The card it opens sits below the sticky header.
+    await links.last().click();
+    const card = page.locator(hrefs.at(-1)!.replace(/^[^#]*/, ''));
+    await expect(card).toBeInViewport();
+    const header = (await page.locator('.site-header').boundingBox())!;
+    await expect
+      .poll(async () => (await card.boundingBox())!.y)
+      .toBeGreaterThanOrEqual(header.y + header.height);
+  });
+}
+
+test('a study that seeded nothing has no "Where it leads" section', async ({ page }) => {
+  await page.goto('/films/after-hours/');
+  await expect(page.locator('#study-connections')).toBeVisible();
+  await expect(page.locator('#study-leads-to')).toHaveCount(0);
+  await expect(page.locator('.study-rail a[href="#study-leads-to"]')).toHaveCount(0);
+});

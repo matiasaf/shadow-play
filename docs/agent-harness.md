@@ -60,6 +60,18 @@ desarrollo normal, build y e2e no necesitan servicios externos.
 Actualizalo en hitos recuperables, antes de entregar y al cambiar de branch/HEAD. Git conserva
 la historia durable. Cada edición concurrente necesita su propio worktree y `PROGRESS.md`.
 
+## Issues y tablero
+
+Las mejoras futuras se cargan como issues (plantilla `.github/ISSUE_TEMPLATE/change.yml`): problema,
+propuesta, criterios de aceptación y qué queda afuera. Un issue es un cambio y se entrega en un PR.
+Como `plans/`, un issue no autoriza por sí solo trabajo fuera del pedido actual.
+
+El estado vive en un tablero de GitHub Projects vinculado al repo, con las columnas Backlog, Todo,
+In Progress, In Review y Done. Los workflows del tablero agregan cada issue abierto en Todo, lo
+pasan a In Review cuando un PR lo enlaza con `Closes #<n>` y a Done cuando se cierra. GitHub no
+tiene un evento para una rama nueva: pasar a In Progress es el único paso manual y lo hace
+`ship-pr`. El tablero es opcional: ningún script ni chequeo depende de él.
+
 ## Contrato de una ejecución
 
 Normalizá el pedido antes de editar:

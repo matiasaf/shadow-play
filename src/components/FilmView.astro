@@ -5,6 +5,7 @@ import Frame from './Frame.astro';
 import { useTranslations, localizePath, dateLocale, type Lang } from '../i18n/ui';
 import { slugOf, type MovieEntry } from '../lib/movies';
 import { directorSlug } from '../lib/directors';
+import { getWatchlist, watchSlugOf } from '../lib/watchlist';
 import { caseNo, readingMinutes, runtimeTimecode, themeHref } from '../lib/format';
 
 interface Props {
@@ -54,6 +55,8 @@ const metaParts = [
   data.runtime ? `${data.runtime} min` : null,
 ].filter(Boolean);
 const connectionCount = data.connections.length;
+// Up Next entries this study put on the list (the reverse of their `seeds`), in curated order.
+const leadsTo = (await getWatchlist(lang)).filter((e) => e.data.seeds.includes(slugOf(movie)));
 
 const externalComments = data.externalComments.map((comment, index) => ({
   ...comment,
@@ -201,6 +204,7 @@ function youtubeEmbedUrl(url: string): string | null {
         {externalComments.length > 0 && <a href="#curated-comments">{t('film.externalComments')}</a>}
         {data.videos.length > 0 && <a href="#study-videos">{t('film.videos')}</a>}
         {data.connections.length > 0 && <a href="#study-connections">{t('film.connections')}</a>}
+        {leadsTo.length > 0 && <a href="#study-leads-to">{t('film.leadsTo')}</a>}
       </aside>
 
       <div class="study-main">
@@ -347,6 +351,29 @@ function youtubeEmbedUrl(url: string): string | null {
                 );
               })}
             </div>
+            </section>
+          )
+        }
+
+        {
+          leadsTo.length > 0 && (
+            <section class="connections selected-connections" id="study-leads-to">
+              <h2>{t('film.leadsTo')}</h2>
+              <div class="connection-grid">
+                {leadsTo.map((entry) => (
+                  <a class="connection" href={localizePath(`/up-next/#${watchSlugOf(entry)}`, lang)}>
+                    <div class="connection-copy is-text-only">
+                      <div class="connection-kicker">
+                        <span>{entry.data.director}</span>
+                        <span>{entry.data.year}</span>
+                      </div>
+                      <div class="to">{entry.data.title}</div>
+                      <div class="why">{entry.data.why}</div>
+                      <span class="connection-action">{t('nav.upnext')} <i aria-hidden="true">→</i></span>
+                    </div>
+                  </a>
+                ))}
+              </div>
             </section>
           )
         }
@@ -1214,6 +1241,12 @@ function youtubeEmbedUrl(url: string): string | null {
   .connection-copy {
     display: grid;
     gap: 0.65rem;
+  }
+
+  /* No frame above the copy: keep the action at the bottom of equal-height cards. */
+  .connection-copy.is-text-only {
+    grid-template-rows: auto auto 1fr auto;
+    padding: 0.5rem;
   }
 
   .connection-kicker {
