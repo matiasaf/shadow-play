@@ -12,6 +12,11 @@ export default defineConfig({
       filter: (page) => !/\/404\/?$/.test(page),
     }),
   ],
+  vite: {
+    // Only the map imports D3. Without this, the dev server finds it on the first visit to
+    // /map/ and reloads every open page, which drops focus and breaks parallel e2e tests.
+    optimizeDeps: { include: ['d3'] },
+  },
   i18n: {
     defaultLocale: 'en',
     locales: ['en', 'es'],
