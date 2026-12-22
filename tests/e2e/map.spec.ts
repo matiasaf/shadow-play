@@ -860,3 +860,24 @@ test.describe('map chronology', () => {
     expect(mode).toBe('timeline');
   });
 });
+
+for (const [width, height] of [[390, 844], [1024, 664], [1440, 900]]) {
+  for (const prefix of ['', '/es']) {
+    test(`map entry at ${width} in ${prefix || 'en'}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openMap(page, `${prefix}/map/`);
+      await page.locator('#map-workspace').evaluate((el) => el.scrollIntoView());
+      const start = page.locator('[data-start]');
+      for (const control of [start, page.locator('#map-search'), page.locator('[data-view="list"]')]) {
+        await expect(control).toBeInViewport();
+      }
+      await expect(page.locator('.node.is-selected')).toHaveCount(0);
+      await start.press('Enter');
+      const selected = page.locator('.node.is-selected');
+      await expect(selected).toHaveAttribute('data-id', (await start.getAttribute('data-start'))!);
+      await expect(selected).toBeInViewport({ ratio: 0.95 });
+      await expect.poll(() => zoomScale(page)).toBeGreaterThan(1.4);
+    });
+  }
+}
