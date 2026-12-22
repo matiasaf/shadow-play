@@ -61,6 +61,8 @@ for (const prefix of ['', '/es']) {
     await expectContrast(card.locator('.card-topline span').last(), card);
     await page.goto(prefix + '/films/after-hours/');
     const link = page.locator('.study-outline a').first();
+    // Focus would start a smooth scroll that can move the link out from under the pointer.
+    await link.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await link.focus();
     await expect(link).toBeFocused();
     await expect(link).toHaveCSS('outline-style', 'solid');
