@@ -1204,10 +1204,11 @@ const config = {
         const boxWidth = maxX - minX;
         const boxHeight = maxY - minY;
         // The year axis sits at the bottom: keep it clear of the hints and the zoom buttons.
-        // On narrow screens the zoom stack is about 136px tall and the decade labels sit ~76px
-        // above the framed bottom, so 104px keeps the rightmost labels clear of it.
-        const reserved = mode === 'timeline' && framed === nodes ? (width < 620 ? 104 : 56) : 0;
-        const fitHeight = height - reserved;
+        // On narrow screens reserve the full zoom stack and its bottom inset, even when
+        // a denser timeline leaves little space below the decade labels.
+        const reserved = mode === 'timeline' && framed === nodes ? (width < 620 ? 144 : 56) : 0;
+        const topInset = mode === 'timeline' && framed === nodes && width < 620 ? 96 : 0;
+        const fitHeight = height - reserved - topInset;
         const fitScale = Math.min(width / boxWidth, fitHeight / boxHeight) * 0.92;
         if (framed !== nodes) {
           // A short thread should not zoom in past a comfortable reading size.
@@ -1225,7 +1226,7 @@ const config = {
         zoomBehavior.scaleExtent([Math.min(MIN_SCALE, fitScale * 0.6), MAX_SCALE]);
         const scale = Math.min(fitScale, MAX_SCALE);
         const transform = d3.zoomIdentity
-          .translate(width / 2 - ((minX + maxX) / 2) * scale, fitHeight / 2 - ((minY + maxY) / 2) * scale)
+          .translate(width / 2 - ((minX + maxX) / 2) * scale, topInset + fitHeight / 2 - ((minY + maxY) / 2) * scale)
           .scale(scale);
         applyTransform(transform, animate ? motion(500) : 0);
         userMoved = false;
