@@ -12,6 +12,8 @@ logline: 'Un sheriff que metió preso al hermano de un terrateniente tiene que a
 rating: 5
 tags: ['western', 'oficio', 'amistad', 'masculinidad', 'redención', 'asedio']
 connections:
+  - slug: 'unforgiven'
+    note: 'Chance le devuelve la estrella a Dude cuando todavía le tiemblan las manos. Me quedo pensando quién podría haberle ofrecido a Munny un trabajo que le diera un motivo para seguir sobrio.'
   - slug: 'heat'
     note: 'El oficio como identidad nace acá: el grupo de profesionales de Hawks que se mide por cómo hace su trabajo es el ancestro directo de Hanna y McCauley. Mann hereda la ética y le saca la calidez: donde en Río Bravo el oficio construye una familia, en Heat la devora.'
   - slug: 'once-upon-a-time-in-hollywood'
