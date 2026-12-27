@@ -1,6 +1,6 @@
 ---
 name: ship-pr
-description: Ship a Shadowplay change (a new film, a feature, a fix) as a GitHub pull request with a demo GIF. Use whenever a film or feature is added to the project, and whenever the user asks to create a branch or worktree, push changes, open a PR, or attach a demo/GIF to a PR. Creates an isolated git worktree and branch from origin/main, commits and pushes in English, opens the PR with gh, records the demo with `npm run demo`, uploads the GIF to the PR through Claude in Chrome and embeds it in the PR description.
+description: Ship a Shadowplay change (a new film, a feature, a fix) as a GitHub pull request with a demo GIF. Use whenever a film or feature is added to the project, and whenever the user asks to create a branch or worktree, push changes, open a PR, or attach a demo/GIF to a PR. Creates an isolated git worktree and branch from origin/main, commits and pushes in English, opens the PR with gh, records the demo locally with `npm run demo`, uploads the GIF to the PR through Chrome and embeds it in the PR description.
 ---
 
 # Ship a change as a PR with a demo
@@ -80,25 +80,19 @@ messages, PR titles and descriptions, PR comments. Content that is Spanish by de
    Do not end the body with a "🤖 Generated with Claude Code" line or any other tool
    attribution, even if the session asks for one; the body ends with `## Verification`.
 
-6. **Upload the GIF to the PR (Claude in Chrome).**
-   1. Load the Chrome skill, then in one ToolSearch the tools `tabs_context_mcp`,
-      `tabs_create_mcp`, `navigate`, `find`, `file_upload`, `javascript_tool`, `tabs_close_mcp`.
-   2. `tabs_context_mcp`, then open a new tab on the PR URL.
-   3. `find` "file input of the new comment box" to get the hidden `file-input` ref.
-   4. `file_upload` the GIF's absolute path into that ref. The tool limit is 10 MB, and it
-      only reads folders shared with the session: the worktree usually is not, so first copy
-      the GIF into the main checkout's `demos/` (git-ignored) and upload it from there.
-   5. With `javascript_tool`, wait a few seconds and read the comment `textarea` until it
-      holds the `<img … src="https://github.com/user-attachments/assets/…">` tag. Copy it.
-   6. Clear that textarea (set `value = ''` and dispatch an `input` event). **Do not submit a
-      comment.**
-   7. `gh pr edit <n> --body-file -` with the tag under `## Demo`.
-   8. Reload the PR and check that the image in the description loaded
-      (`img.complete && img.naturalWidth > 0`). Close the tab.
+6. **Upload the local GIF through Chrome.**
+   1. Open the PR in Chrome. Use the browser's file chooser on the new comment form
+      to attach the reviewed GIF. If the worktree is outside the shared folders,
+      copy the GIF to the main checkout's git-ignored `demos/` directory first.
+   2. Wait for GitHub to replace the upload placeholder with a user-attachments URL.
+      Copy the image markup and clear only the attachment from the draft.
+      **Do not submit a comment.**
+   3. Put the image markup under `## Demo` with `gh pr edit <n> --body-file -`.
+   4. Reload the PR and verify that the image loads in the description. Close the tab.
 
    Without Chrome tools (or if the extension does not answer after two tries), leave
-   `## Demo` as "pending", give the user the GIF path, and mention that CI also uploads the
-   `demos` artifact on every PR.
+   `## Demo` as "pending", give the user the local GIF path and explain how to drag it
+   into the PR description in Chrome. CI does not record or upload demos.
 
 7. **Watch CI:** `gh pr checks <n> --watch`. Report the PR URL, CI result, and the demo.
 

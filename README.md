@@ -33,13 +33,13 @@ npm run demo        # record tests/demo/*.demo.ts into demos/*.webm, .mp4 and .g
 
 Demos are scripted walkthroughs for pull requests, not tests. To show a change in a PR,
 copy `tests/demo/archive-tour.demo.ts`, script the flow (the `pause` and `glide` helpers
-keep it readable), run `npm run demo -- tests/demo/<name>.demo.ts` and drag
-`demos/<name>.mp4` or `.gif` into the PR description. MP4 and GIF need `ffmpeg`; without
+keep it readable), run `npm run demo -- tests/demo/<name>.demo.ts` locally and drag
+`demos/<name>.gif` into the PR description in Chrome. MP4 and GIF need `ffmpeg`; without
 it you get the `.webm` only. Keep demos under ~15 s: GitHub caps uploads at 10 MB
 (`DEMO_GIF_WIDTH` and `DEMO_GIF_FPS` shrink the GIF).
 
-CI (`.github/workflows/ci.yml`) builds the site and runs the e2e suite on every push and
-PR; on PRs it also records the demos and uploads them as the `demos` artifact.
+CI (`.github/workflows/ci.yml`) builds the site and runs the e2e suite in parallel on pull
+requests and pushes to `main`. Only failed e2e runs upload a Playwright report.
 
 `tests/demo/film.demo.ts` records the most recent study (or `DEMO_FILM=<slug>`), so a new
 film PR needs no demo of its own. Set `PLAYWRIGHT_PORT` (e.g. `4322`) when another

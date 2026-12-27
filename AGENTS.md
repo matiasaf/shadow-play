@@ -36,7 +36,8 @@ Antes de editar:
 - `tests/e2e/`: suite e2e (`basic.spec.ts` es el recorrido representativo; `npm run test:e2e`).
 - `tests/demo/*.demo.ts`: recorridos grabados para PRs (`npm run demo` → `demos/*.mp4|gif`);
   no son gate. Para un cambio visible, sumá o ajustá un demo y adjuntalo al PR.
-- `.github/workflows/ci.yml`: build + e2e en cada push/PR; en PRs graba los demos como artifact.
+- `.github/workflows/ci.yml`: build y e2e en PRs y pushes a main. Los demos se graban
+  localmente y se adjuntan al PR desde Chrome.
 - `plans/`: planes pendientes; orientan trabajo futuro, no reemplazan un pedido actual.
 
 ## Invariantes globales
