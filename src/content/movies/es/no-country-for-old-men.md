@@ -12,6 +12,8 @@ logline: 'Un soldador de Texas encuentra los restos de una balacera narco, se ll
 rating: 5
 tags: ['destino', 'violencia', 'nihilismo', 'Texas', 'el mal', 'la moneda', 'colapso moral', 'vejez', 'Cormac McCarthy', 'sin resolución', 'persecución']
 connections:
+  - slug: 'unforgiven'
+    note: 'Bell vuelve a la habitación del motel donde murió Moss. Munny entra al bar en cuya puerta exhiben el cuerpo de Ned. Frente a las dos puertas me descubro escuchando si hay alguien del otro lado.'
   - slug: 'millers-crossing'
     note: "Dos visiones Coen del control bajo la violencia. Tom Reagan juega todos los ángulos y, por un rato, le sale; Llewelyn Moss intenta lo mismo y se equivoca desde el primer paso. La diferencia es Chigurh: no hay ángulo que lo contemple. Miller's Crossing es sobre un hombre que dobla el destino; No Country, sobre un destino que no tiene doblez."
   - slug: 'heat'

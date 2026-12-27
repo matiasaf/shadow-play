@@ -12,6 +12,8 @@ logline: "A West Texas welder stumbles on the aftermath of a drug deal gone wron
 rating: 5
 tags: ['fate', 'violence', 'nihilism', 'Texas', 'evil', 'the coin flip', 'moral collapse', 'aging', 'Cormac McCarthy', 'no resolution', 'pursuit']
 connections:
+  - slug: 'unforgiven'
+    note: 'Bell goes back to the motel room where Moss died. Munny walks into the saloon where Ned’s body is on display. At both doors I find myself listening for someone on the other side.'
   - slug: 'millers-crossing'
     note: "Two Coen visions of control under violence. Tom Reagan plays every angle and, for a while, succeeds; Llewelyn Moss tries the same and is wrong from the first step. The difference is Chigurh: there's no angle that accounts for him. Miller's Crossing is about a man who bends fate; No Country is about a fate that has no bend."
   - slug: 'heat'

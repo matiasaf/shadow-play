@@ -12,6 +12,8 @@ logline: 'A sheriff who jailed a rancher''s brother must hold out in his own jai
 rating: 5
 tags: ['western', 'craft', 'friendship', 'masculinity', 'redemption', 'siege']
 connections:
+  - slug: 'unforgiven'
+    note: 'Chance gives Dude his badge back while his hands are still shaking. I keep wondering who could have offered Munny a job that gave him a reason to stay sober.'
   - slug: 'heat'
     note: 'Craft as identity is born here: Hawks'' group of professionals who measure themselves by how they do the job is the direct ancestor of Hanna and McCauley. Mann inherits the ethic and strips out the warmth: where in Rio Bravo the craft builds a family, in Heat it devours one.'
   - slug: 'once-upon-a-time-in-hollywood'
