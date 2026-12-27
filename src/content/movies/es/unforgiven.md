@@ -1,5 +1,5 @@
 ---
-title: 'Los imperdonables'
+title: 'Sin perdón'
 originalTitle: 'Unforgiven'
 director: 'Clint Eastwood'
 year: 1992
@@ -20,7 +20,7 @@ draft: false
 
 ## La idea central
 
-Hay un momento de *Los imperdonables* (*Sin perdón* en España) en que me descubro haciendo fuerza para que William Munny le pegue a una lata. Falla una y otra vez con el revólver. Cuando vuelve con la escopeta y la hace volar, me río. Qué fácil le resultó a Eastwood ponerme de su lado. El Kid acaba de nombrar a dos tipos a los que Munny les disparó y a los dos minutos estoy deseando que vuelva a tirar bien.
+Hay un momento de *Sin perdón* (*Los imperdonables* en Argentina) en que me descubro haciendo fuerza para que William Munny le pegue a una lata. Falla una y otra vez con el revólver. Cuando vuelve con la escopeta y la hace volar, me río. Qué fácil le resultó a Eastwood ponerme de su lado. El Kid acaba de nombrar a dos tipos a los que Munny les disparó y a los dos minutos estoy deseando que vuelva a tirar bien.
 
 ## Temas e ideas
 
