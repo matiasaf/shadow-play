@@ -12,6 +12,8 @@ logline: 'Un buscador de plata convertido en petrolero levanta un imperio en el 
 rating: 5
 tags: ['capitalismo', 'religión', 'ambición', 'misantropía', 'padres e hijos', 'petróleo', 'rivalidad', 'el Oeste norteamericano', 'Upton Sinclair', 'soledad', 'actuación']
 connections:
+  - slug: 'pale-rider'
+    note: 'LaHood ya tiene las máquinas y necesita sacar a los vecinos del arroyo. A Plainview lo veo llegar a ese mismo lugar desde el fondo de un pozo, y en el camino nadie reza para que alguien lo frene.'
   - slug: 'no-country-for-old-men'
     note: 'Mismo año, misma luz del oeste de Texas: las dos se filmaron cerca de Marfa al mismo tiempo. Las dos reducen el Oeste a un hombre y una fuerza que no puede frenar. En No Country la fuerza es Chigurh y el hombre es el sheriff que no lo puede leer; en Petróleo sangriento la fuerza vive adentro del protagonista. Bell mira el mal desde afuera; Plainview es lo que habría visto.'
   - slug: 'the-prestige'
