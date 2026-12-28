@@ -12,6 +12,8 @@ logline: 'Un sheriff que metió preso al hermano de un terrateniente tiene que a
 rating: 5
 tags: ['western', 'oficio', 'amistad', 'masculinidad', 'redención', 'asedio']
 connections:
+  - slug: 'pale-rider'
+    note: 'Burdette manda pistoleros y se queda esperando que Chance afloje. Veintiséis años después el mismo actor, John Russell, es el pistolero al que mandan llamar. Lo reconozco por cómo espera.'
   - slug: 'unforgiven'
     note: 'Chance le devuelve la estrella a Dude cuando todavía le tiemblan las manos. Me quedo pensando quién podría haberle ofrecido a Munny un trabajo que le diera un motivo para seguir sobrio.'
   - slug: 'heat'

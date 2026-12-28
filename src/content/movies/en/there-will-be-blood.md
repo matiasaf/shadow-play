@@ -12,6 +12,8 @@ logline: "A silver prospector turned oilman builds an empire across the Californ
 rating: 5
 tags: ['capitalism', 'religion', 'ambition', 'misanthropy', 'fathers and sons', 'oil', 'rivalry', 'the American West', 'Upton Sinclair', 'loneliness', 'performance']
 connections:
+  - slug: 'pale-rider'
+    note: 'LaHood already has the machinery and needs his neighbors off the creek. I watch Plainview reach that same position from the bottom of a pit, and along the way nobody prays for someone to stop him.'
   - slug: 'no-country-for-old-men'
     note: "Same year, same West Texas light —the two films were shot near Marfa at the same time. Both strip the American West down to a man and a force he can't stop. In No Country the force is Chigurh and the man is the sheriff who can't read him; in There Will Be Blood the force lives inside the protagonist. Bell watches evil from the outside; Plainview is what he would have seen."
   - slug: 'the-prestige'

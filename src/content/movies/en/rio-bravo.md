@@ -12,6 +12,8 @@ logline: 'A sheriff who jailed a rancher''s brother must hold out in his own jai
 rating: 5
 tags: ['western', 'craft', 'friendship', 'masculinity', 'redemption', 'siege']
 connections:
+  - slug: 'pale-rider'
+    note: 'Burdette sends gunmen and sits back waiting for Chance to give in. Twenty-six years later the same actor, John Russell, is the gunman they send for. I recognize him by the way he waits.'
   - slug: 'unforgiven'
     note: 'Chance gives Dude his badge back while his hands are still shaking. I keep wondering who could have offered Munny a job that gave him a reason to stay sober.'
   - slug: 'heat'
