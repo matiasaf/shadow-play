@@ -1814,6 +1814,8 @@ const config = {
         if (event.key !== 'Enter' || view === 'list') return;
         event.preventDefault();
         const query = normalize(searchInput.value);
+        // Every title includes an empty string: without a query there is nothing to select.
+        if (!query) return;
         const match = nodes.find((item) => normalize(item.title).includes(query));
         if (!match) return;
         searchInput.value = match.title;
@@ -1822,6 +1824,7 @@ const config = {
       searchInput?.addEventListener('change', () => {
         if (view === 'list') return;
         const query = normalize(searchInput.value);
+        if (!query) return; // Escape empties the box, which also counts as a change.
         const match =
           nodes.find((item) => normalize(item.title) === query) ??
           nodes.find((item) => normalize(item.title).includes(query));
