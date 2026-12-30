@@ -6,6 +6,7 @@ import MovieCard from './MovieCard.astro';
 import { useTranslations, localizePath, type Lang } from '../i18n/ui';
 import { obsessionsOf, type DirectorGroup } from '../lib/directors';
 import { runtimeTimecode, themeHref } from '../lib/format';
+import { longestWordEm } from '../lib/title-width';
 import type { MovieEntry } from '../lib/movies';
 
 interface Props {
@@ -54,7 +55,7 @@ const yearSpan =
           <span class="film-overline-sep"></span>
           <span>{director.films.length} {countLabel}</span>
         </div>
-        <h1>{director.name}</h1>
+        <h1 style={`--longest-word: ${longestWordEm(director.name)}`}>{director.name}</h1>
 
         <div class="film-meta director-meta">
           {
@@ -217,10 +218,16 @@ const yearSpan =
     background: var(--border);
   }
 
+  .director-hero-copy {
+    container-type: inline-size;
+  }
+
   .director-hero h1 {
     margin: 0 0 0.9rem;
-    max-width: 11ch;
-    font-size: clamp(3.2rem, 8vw, 6.4rem);
+    /* The longest word fits its column (see lib/title-width.ts); shorter titles keep full size. */
+    max-width: max(11ch, var(--longest-word) * 1em);
+    font-size: min(clamp(3.2rem, 8vw, 6.4rem), 100cqi / var(--longest-word));
+    overflow-wrap: break-word;
     font-weight: 900;
     line-height: 0.96;
     letter-spacing: 0;
@@ -481,7 +488,7 @@ const yearSpan =
 
     .director-hero h1 {
       max-width: 100%;
-      font-size: clamp(2.8rem, 15vw, 4rem);
+      font-size: min(clamp(2.8rem, 15vw, 4rem), 100cqi / var(--longest-word));
     }
 
     .director-dossier {
