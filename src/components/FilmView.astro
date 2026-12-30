@@ -8,6 +8,7 @@ import { slugOf, type MovieEntry } from '../lib/movies';
 import { directorSlug } from '../lib/directors';
 import { getWatchlist, watchSlugOf } from '../lib/watchlist';
 import { caseNo, readingMinutes, runtimeTimecode, themeHref } from '../lib/format';
+import { longestWordEm } from '../lib/title-width';
 
 interface Props {
   lang: Lang;
@@ -117,7 +118,7 @@ function youtubeEmbedUrl(url: string): string | null {
           <span class="film-overline-sep"></span>
           <span class="film-reading-time">{readingTime}</span>
         </div>
-        <h1>{data.title}</h1>
+        <h1 style={`--longest-word: ${longestWordEm(data.title)}`}>{data.title}</h1>
         {data.originalTitle && <p class="original">{data.originalTitle}</p>}
 
         <div class="film-meta">
@@ -529,6 +530,7 @@ function youtubeEmbedUrl(url: string): string | null {
 
   .film-heading {
     grid-column: 1 / 2;
+    container-type: inline-size;
   }
 
   .film-overline {
@@ -543,6 +545,13 @@ function youtubeEmbedUrl(url: string): string | null {
     text-transform: uppercase;
   }
 
+  /* Four items in one row: the narrowest phones have no room for the full gap. */
+  @media (max-width: 360px) {
+    .film-overline {
+      gap: 0.5rem;
+    }
+  }
+
   .film-overline-sep {
     width: 0.9rem;
     height: 1px;
@@ -551,8 +560,10 @@ function youtubeEmbedUrl(url: string): string | null {
 
   .selected-film-hero h1 {
     margin: 0 0 0.75rem;
-    max-width: 11ch;
-    font-size: clamp(3.2rem, 8vw, 6.4rem);
+    /* The longest word fits its column (see lib/title-width.ts); shorter titles keep full size. */
+    max-width: max(11ch, var(--longest-word) * 1em);
+    font-size: min(clamp(3.2rem, 8vw, 6.4rem), 100cqi / var(--longest-word));
+    overflow-wrap: break-word;
     font-weight: 900;
     line-height: 0.96;
     letter-spacing: 0;
@@ -1328,7 +1339,7 @@ function youtubeEmbedUrl(url: string): string | null {
 
     .selected-film-hero h1 {
       max-width: 100%;
-      font-size: clamp(2.8rem, 15vw, 4rem);
+      font-size: min(clamp(2.8rem, 15vw, 4rem), 100cqi / var(--longest-word));
     }
 
     .selected-film-hero .film-meta {
