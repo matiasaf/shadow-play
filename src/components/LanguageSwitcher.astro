@@ -11,7 +11,7 @@ const neutralPath = Astro.props.path ?? stripLangFromPath(Astro.url.pathname);
 const order: Lang[] = ['en', 'es'];
 ---
 
-<div class="lang-switch" role="group" aria-label="Language">
+<div class="lang-switch" role="group" aria-label="Language" data-same-page={Astro.props.path === undefined ? '' : undefined}>
   {
     order.map((lang) => (
       <a
@@ -27,6 +27,73 @@ const order: Lang[] = ['en', 'es'];
     ))
   }
 </div>
+
+<script>
+  import { captureAnchor, restoreAnchor, type ScrollAnchor } from '../lib/scroll-anchor';
+
+  // Switching language is a normal navigation; this hands the reading position to the page
+  // that opens next, in this tab only.
+  const KEY = 'shadowplay:language-switch';
+  // The Spanish home is linked as `/es`, and a host may redirect it to `/es/`.
+  const samePath = (a: string, b: string) => a.replace(/\/$/, '') === b.replace(/\/$/, '');
+
+  // With an explicit path (a 404 goes to each home) it is another page: nothing to carry over.
+  document.querySelectorAll<HTMLAnchorElement>('.lang-switch[data-same-page] a').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      // The query and the hash hold page state (archive view, selected film on the map). A hash
+      // that points to an element is a scroll target instead, and the anchor replaces it.
+      link.search = location.search;
+      link.hash = document.getElementById(decodeURIComponent(location.hash.slice(1))) ? '' : location.hash;
+
+      // Opening the other language in a new tab must not move this one later.
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      try {
+        const anchor = captureAnchor();
+        if (anchor) sessionStorage.setItem(KEY, JSON.stringify({ path: link.pathname, anchor }));
+        else sessionStorage.removeItem(KEY);
+      } catch {
+        // Storage blocked: the other language opens at the top.
+      }
+    });
+  });
+
+  function takeAnchor(): ScrollAnchor | null {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as { path: string; anchor: ScrollAnchor } | null;
+      // Used once, so a reload or a later visit is not dragged back here.
+      sessionStorage.removeItem(KEY);
+      return saved && samePath(saved.path, location.pathname) ? saved.anchor : null;
+    } catch {
+      return null;
+    }
+  }
+
+  const anchor = takeAnchor();
+  if (anchor) {
+    // Fonts and images still arriving move the text: correct the position until the page has
+    // loaded, or until the reader takes over.
+    const takeover = new AbortController();
+    const { signal } = takeover;
+    const restore = () => {
+      if (!signal.aborted) restoreAnchor(anchor);
+    };
+    for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+      addEventListener(type, () => takeover.abort(), { signal, passive: true });
+    }
+    // After the page's own scripts, which apply the view and the filters from the URL.
+    document.addEventListener('DOMContentLoaded', restore, { signal });
+    addEventListener(
+      'load',
+      async () => {
+        restore();
+        await document.fonts.ready;
+        restore();
+        takeover.abort();
+      },
+      { signal }
+    );
+  }
+</script>
 
 <style>
   .lang-switch {

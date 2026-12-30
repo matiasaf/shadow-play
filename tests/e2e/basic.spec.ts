@@ -41,6 +41,7 @@ test('basic bilingual archive journey', async ({ page }) => {
   await expect(page.locator('#map-workspace')).not.toHaveClass(/is-expanded/);
 
   await page.getByRole('link', { name: /ES Español/ }).click();
-  await expect(page).toHaveURL(/\/es\/map\/?$/);
+  // The selected node travels in the hash (language-scroll.spec.ts checks which one).
+  await expect(page).toHaveURL(/\/es\/map\/?#(film|director):[a-z0-9-]+$/);
   await expect(page.getByRole('heading', { name: 'El mapa', level: 1 })).toBeVisible();
 });
