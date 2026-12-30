@@ -1,4 +1,5 @@
 ---
+import GroupToggle from './GroupToggle.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { useTranslations, localizePath, type Lang } from '../i18n/ui';
 import { getMovies, slugOf } from '../lib/movies';
@@ -540,7 +541,9 @@ const config = {
       <h2 class="map-list-title" id="map-list-title">{t('map.listTitle')}</h2>
       {
         listDirectors.map((director) => (
-          <article class="map-list-director" data-id={director.id} data-title={director.title}>
+          <article class="map-list-director" data-id={director.id} data-scroll-key={director.id} data-title={director.title}>
+            <GroupToggle groupKey={director.id} title={director.title} count={director.films.length}
+              one={t('map.filmLabel')} many={t('map.filmsLabel')} />
             <header>
               <h3>
                 <a href={`${config.directorsBase}${director.slug}/`}>{director.title}</a>
@@ -601,6 +604,7 @@ const config = {
   <script type="application/json" id="map-config" set:html={JSON.stringify(config).replace(/</g, '\\u003c')} />
 
   <script>
+    import { updateGroup } from '../lib/group-toggle';
     import * as d3 from 'd3';
 
     type FilmNode = {
@@ -1774,6 +1778,7 @@ const config = {
             if (hit) visible += 1;
           }
           article.hidden = visible === 0;
+          updateGroup(article, visible, query);
         }
       }
 
@@ -1785,7 +1790,9 @@ const config = {
         // Wait for the stage to have a size again before centering the node.
         requestAnimationFrame(() => {
           resizeGraph();
-          select(id, true);
+          // A long list can leave the stage entirely above the phone viewport.
+          if (matchMedia('(max-width: 560px)').matches) startAt(id);
+          else select(id, true);
         });
       });
 
@@ -2262,6 +2269,11 @@ const config = {
   .map-panel > * { flex-shrink: 0; }
   @media (max-width: 1100px) { .map-toolbar { grid-template-columns: 1fr; } .layer-controls, .map-tools { border-top: 1px solid var(--border); } .map-tools { border-left: 0; } }
   @media (max-width: 980px) { .map-intro { grid-template-columns: 1fr; gap: 2rem; } .map-shell { grid-template-columns: 1fr; } .map-panel { border-top: 1px solid var(--border); border-left: 0; } }
+  @media (max-width: 560px) {
+    :global(.group-toggles) .map-list-director { padding-block: 0; gap: 0; }
+    :global(.group-toggles) .map-list-count { display: none; }
+    :global(.group-toggles) .map-list-films { margin-block: 1rem; }
+  }
   @media (max-width: 760px) { .map-list-director { grid-template-columns: 1fr; } }
   @media (max-width: 760px) { .map-intro h1 { font-size: clamp(3rem, 15vw, 4.7rem); } .map-stats { flex-wrap: wrap; } .map-toolbar-copy { border-bottom: 0; } .layer-controls { display: grid; grid-template-columns: 1fr 1fr; } .layer-button { min-width: 0; border-left: 0; padding: 0.85rem 0.75rem; } .layer-button + .layer-button { border-left: 1px solid var(--border); } .map-tools { grid-template-columns: 1fr; } .map-tool-button { border-top: 1px solid var(--border); border-left: 0; } .map-shell, .map-stage { min-height: min(580px, 68svh); } .map-hints { display: none; } .map-panel { padding: 1rem; } }
 

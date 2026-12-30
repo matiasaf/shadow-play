@@ -1,0 +1,71 @@
+---
+interface Props {
+  groupKey: string;
+  title: string;
+  count: number;
+  one: string;
+  many: string;
+}
+const { groupKey, title, count, one, many } = Astro.props;
+---
+
+<button type="button" class="group-toggle" data-group-key={groupKey} aria-expanded="false">
+  <strong>{title}</strong>
+  <span data-one={one} data-many={many}>{count} {count === 1 ? one : many}</span>
+</button>
+
+<script>
+  // Delegation also covers archive panels hydrated from templates later.
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('.group-toggle');
+    if (button) button.ariaExpanded = String(button.ariaExpanded !== 'true');
+  });
+  document.documentElement.classList.add('group-toggles');
+</script>
+
+<style>
+  .group-toggle { display: none; }
+
+  @media (max-width: 560px) {
+    :global(.group-toggles) .group-toggle {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 1rem 0;
+      background: transparent;
+      border: 0;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    strong {
+      font: 700 1.25rem/1.15 var(--font-serif);
+      overflow-wrap: anywhere;
+    }
+
+    span {
+      color: var(--text-faint);
+      font: var(--size-label) var(--font-mono);
+      text-transform: uppercase;
+    }
+
+    .group-toggle::after {
+      content: '';
+      width: 0.5rem;
+      height: 0.5rem;
+      margin-right: 0.25rem;
+      border: solid var(--accent);
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+
+    .group-toggle[aria-expanded='true']::after { transform: rotate(225deg); }
+
+    :global(.group-toggles) .group-toggle[aria-expanded='false'] ~ :global(*) {
+      display: none !important;
+    }
+  }
+</style>

@@ -1,4 +1,5 @@
 ---
+import GroupToggle from './GroupToggle.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import MovieCard from './MovieCard.astro';
 import MovieRow from './MovieRow.astro';
@@ -75,11 +76,10 @@ const directorGroups: DashboardGroup[] = directors.map((director: DirectorGroup)
 }));
 
 // A film's tags are in the same order in both languages, so the English one names the theme.
-const englishTags = new Map((await getMovies('en')).map((movie) => [slugOf(movie), movie.data.tags]));
-const themeIds = new Map(
-  movies.flatMap((movie) => movie.data.tags.map((tag, i) => [tag, englishTags.get(slugOf(movie))?.[i] ?? tag] as const))
+const otherTags = new Map((await getMovies(lang === 'en' ? 'es' : 'en')).map((movie) => [slugOf(movie), movie.data.tags]));
+const translatedTags = new Map(
+  movies.flatMap((movie) => movie.data.tags.map((tag, i) => [tag, otherTags.get(slugOf(movie))?.[i]] as const))
 );
-
 const tagMap = new Map<string, MovieEntry[]>();
 for (const movie of movies) {
   for (const tag of movie.data.tags) {
@@ -90,7 +90,7 @@ for (const movie of movies) {
 }
 const themeGroups: DashboardGroup[] = [...tagMap.entries()]
   .map(([tag, films]) => ({
-    id: themeIds.get(tag) ?? tag,
+    id: lang === 'en' ? tag : translatedTags.get(tag) ?? tag,
     title: tag,
     meta: groupMeta(films),
     films,
@@ -99,7 +99,6 @@ const themeGroups: DashboardGroup[] = [...tagMap.entries()]
     sortRecency: newestTimestamp(films),
   }))
   .sort((a, b) => b.sortCount - a.sortCount || a.sortAlpha.localeCompare(b.sortAlpha));
-const themeOptions = themeGroups.map((group) => group.title);
 
 const journalMap = new Map<string, MovieEntry[]>();
 for (const movie of movies) {
@@ -294,7 +293,7 @@ const dashboardConfig = {
           <span>{t('dashboard.filter.theme')}</span>
           <select data-dashboard-filter="theme" autocomplete="off">
             <option value="">{t('dashboard.all')}</option>
-            {themeOptions.map((tag) => <option value={tag}>{tag}</option>)}
+            {themeGroups.map(({ title: tag }) => <option value={tag} data-translation={translatedTags.get(tag)}>{tag}</option>)}
           </select>
         </label>
         <label>
@@ -351,6 +350,10 @@ const dashboardConfig = {
                   data-sort-count={group.sortCount}
                   data-sort-recency={group.sortRecency}
                 >
+                  {(view.id === 'themes' || view.id === 'directors') && (
+                    <GroupToggle groupKey={`${view.id}:${group.id}`} title={group.title} count={group.films.length}
+                      one={t('director.study')} many={t('director.studies')} />
+                  )}
                   <header class="dashboard-group-head">
                     {group.href ? (
                       <a href={group.href}>
@@ -382,6 +385,19 @@ const dashboardConfig = {
         );
       })
     }
+    <noscript>
+      <h2>{t('dashboard.view.themes')}</h2>
+      {themeGroups.map((group) => (
+        <section>
+          <h3>{group.title} · {group.meta}</h3>
+          <ul>
+            {group.films.map((film) => (
+              <li><a href={localizePath(`/films/${slugOf(film)}/`, lang)}>{film.data.title}</a></li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </noscript>
   </section>
 
   <section class="wrap editorial-note">
@@ -804,6 +820,29 @@ const dashboardConfig = {
     }
 
     @media (max-width: 560px) {
+      :global(.group-toggles) #dashboard-themes:not([hidden]) {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .selected-theme { order: -1; }
+
+      :global(.group-toggles) #dashboard-directors .dashboard-group,
+      :global(.group-toggles) #dashboard-themes .dashboard-group {
+        margin-bottom: 0;
+        border-top: 1px solid var(--border);
+      }
+
+      :global(.group-toggles) #dashboard-themes .dashboard-group-head,
+      :global(.group-toggles) #dashboard-directors .dashboard-group-head span {
+        display: none;
+      }
+
+      :global(.group-toggles) #dashboard-directors .dashboard-group-head {
+        border: 0;
+        padding-top: 0;
+      }
+
       .dashboard-filters {
         grid-template-columns: 1fr;
       }
@@ -815,6 +854,7 @@ const dashboardConfig = {
   </style>
 
   <script>
+    import { updateGroup } from '../lib/group-toggle';
     const viewButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-view-button]'));
     const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-dashboard-panel]'));
     const filters = {
@@ -895,6 +935,7 @@ const dashboardConfig = {
         })
         .forEach((group) => panel.appendChild(group));
 
+      const filter = filterKeys.map((key) => filters[key]?.value).filter(Boolean).join('|');
       let visibleGroups = 0;
       for (const group of groups) {
         let visibleCards = 0;
@@ -910,6 +951,10 @@ const dashboardConfig = {
         }
         group.dataset.visibleCount = String(visibleCards);
         group.hidden = visibleCards === 0;
+        const theme = panel.dataset.dashboardPanel === 'themes' && filters.theme?.value;
+        const matches = theme && group.querySelector('h3')?.textContent === theme;
+        group.classList.toggle('selected-theme', Boolean(matches));
+        updateGroup(group, visibleCards, theme && !matches ? '' : filter);
         if (visibleCards > 0) visibleGroups += 1;
       }
 

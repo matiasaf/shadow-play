@@ -32,6 +32,11 @@ for (const prefix of ['', '/es']) {
       // 512 CSS pixels is the layout width at 200% zoom on a 1024px screen.
       for (const width of [1024, 512, 390]) {
         await page.setViewportSize({ width, height: width === 512 ? 332 : 664 });
+        if (route === '/' && width === 512) {
+          await page.locator('#dashboard-directors .group-toggle').evaluateAll(buttons => {
+            for (const button of buttons) (button as HTMLButtonElement).click();
+          });
+        }
         const visible = page.locator(labels).filter({ visible: true });
         await expect(visible.first()).toBeVisible();
         const issues = await visible.evaluateAll(elements =>
