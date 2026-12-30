@@ -103,6 +103,16 @@ test('the top stays at the top, and ordinary links open there', async ({ page })
 
 test('a hash to a section does not pull the reader back to it', async ({ page }) => {
   await page.goto('/films/heat/#study-notes');
+  // The browser glides to the hash; until it settles, it would undo the scroll below.
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const now = await page.evaluate(() => window.scrollY);
+      const settled = now > 0 && now === last;
+      last = now;
+      return settled;
+    }, { intervals: [250] })
+    .toBe(true);
   const connections = page.locator('#study-connections');
   await readAt(connections);
   await switchTo(page, 'es');
