@@ -915,3 +915,34 @@ for (const [width, height] of [[390, 844], [1024, 664], [1440, 900]]) {
     });
   }
 }
+
+for (const { path, maximize } of [
+  { path: '/map/', maximize: 'Maximize map' },
+  { path: '/es/map/', maximize: 'Maximizar mapa' },
+]) {
+  test(`an empty search keeps the selection in ${path}`, async ({ page }) => {
+    await openMap(page, path);
+    const search = page.locator('#map-search');
+    const expectHeat = async () => {
+      await expect(page.locator('#panel-title')).toHaveText('Heat');
+      await expect(page).toHaveURL(/#film:heat$/);
+    };
+
+    await page.getByRole('button', { name: maximize }).click();
+    await search.fill('heat');
+    await search.press('Enter');
+    await expectHeat();
+
+    // Escape clears the search box on its way out of the expanded view.
+    await search.press('Escape');
+    await expect(page.locator('#map-workspace')).not.toHaveClass(/is-expanded/);
+    await expect(search).toHaveValue('');
+    await expectHeat();
+
+    await search.fill('  ');
+    await search.press('Enter');
+    await expectHeat();
+    await search.blur();
+    await expectHeat();
+  });
+}
