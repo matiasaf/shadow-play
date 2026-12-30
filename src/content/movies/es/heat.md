@@ -18,6 +18,8 @@ connections:
     note: 'Las dos construyen su arquitectura alrededor de la persecución —cazador y cazado como espejo—, pero llegan a conclusiones opuestas. Hanna y McCauley son casi pares que se respetan el oficio a través de la línea; Bell y Chigurh nunca comparten un encuadre. Heat es un mundo donde la violencia tiene gramática que dos profesionales pueden acordar; No Country, uno donde no la tiene —y el policía que no puede leerla se retira en desconcierto.'
   - slug: 'inside-man'
     note: "Dos duelos entre profesionales que se ven mejor de lo que los ve cualquiera a su alrededor. Hanna y McCauley necesitan una mesa y un café para reconocerse como espejo; Frazier y Russell lo hacen por teléfono, en una recorrida por el banco y en un choque en la puerta. Mann convierte ese reconocimiento en condena a muerte. Lee, en un pase de manos: el ladrón le deja el caso en el bolsillo al policía."
+  - slug: 'the-further-mis-adventures-of-cliff-booth'
+    note: 'McCauley y Hanna se sientan a tomar un café y dicen en serio cada palabra. Cliff les sirve los tragos a los Verdusco, y el respeto suena igual de verdadero hasta que les ofrece un shot. Mann cree en esa mesa. Fincher me hace mirar qué hay abajo.'
 draft: false
 ---
 

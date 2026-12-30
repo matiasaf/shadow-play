@@ -18,6 +18,8 @@ connections:
     note: 'En Río Bravo espero que a Dude le deje de temblar la mano. Acá también quiero que el viejo recupere el pulso, hasta que me acuerdo de lo que hacía con esa mano.'
   - slug: 'no-country-for-old-men'
     note: 'El sheriff Bell se pregunta si todavía está a la altura de la violencia que encuentra. Lo que me asusta de Munny es la facilidad con que vuelve a estarlo.'
+  - slug: 'the-further-mis-adventures-of-cliff-booth'
+    note: 'El Kid quiere que Munny le cuente cómo era, hasta que mata a un hombre y devuelve el revólver. Charlie Peters llega al mismo lugar con un chancho. Los dos tuvieron que mancharse las manos para dejar de preguntar.'
 draft: false
 ---
 

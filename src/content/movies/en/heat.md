@@ -18,6 +18,8 @@ connections:
     note: "Both build their architecture around the pursuit —hunter and hunted as structural mirror— but land at opposite conclusions. Hanna and McCauley are near-equals who respect each other's craft across the divide; Bell and Chigurh never share a frame. Heat is a world where violence has a grammar two professionals can agree on; No Country is one where it doesn't —and the cop who can't read it retires in bewilderment."
   - slug: 'inside-man'
     note: "Two duels between professionals who see each other better than anyone around them does. Hanna and McCauley need a table and a coffee to recognize themselves as mirrors; Frazier and Russell do it through a phone, a tour of the bank and a collision at the door. Mann makes that recognition a death sentence. Lee makes it a handover: the thief leaves the case in the cop's pocket."
+  - slug: 'the-further-mis-adventures-of-cliff-booth'
+    note: 'McCauley and Hanna sit down for coffee and mean every word. Cliff pours the drinks for the Verduscos, and the respect sounds just as real until he offers them a shot. Mann believes in that table. Fincher makes me look for what''s under it.'
 draft: false
 ---
 

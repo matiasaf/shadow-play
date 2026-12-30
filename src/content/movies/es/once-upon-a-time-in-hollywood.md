@@ -18,6 +18,8 @@ connections:
     note: 'Dos empleados de los estudios en crisis y el trabajador que tienen al lado. Barton habla en nombre del hombre común y no puede escuchar a Charlie; Rick vive del cuerpo de Cliff y rara vez pregunta cuánto le cuesta. Las dos terminan con fuego y un asesino ambiguo, pero los Coen queman Hollywood como un infierno y Tarantino usa el lanzallamas para mantenerlo en pie.'
   - slug: 'rio-bravo'
     note: 'La amistad entre profesionales, con la estrella de sheriff convertida en utilería. Dude se recupera cuando le deja de temblar la mano; Rick, cuando atraviesa una escena sin olvidarse la letra. Hawks deja que el trabajo dignifique al hombre; Tarantino pregunta qué queda cuando el trabajo es imitar esa dignidad por televisión.'
+  - slug: 'the-further-mis-adventures-of-cliff-booth'
+    note: 'Acá Cliff pone el cuerpo y Rick se queda con la cara. En 1977 Rick está en Australia y Cliff se sigue portando como el doble de alguien, sólo que ahora reemplaza a gente que no quiere saber cómo le resolvieron el problema. Extraño a Rick más que él, o más de lo que él admite.'
 draft: false
 ---
 
