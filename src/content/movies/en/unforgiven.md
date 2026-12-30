@@ -18,6 +18,8 @@ connections:
     note: 'In Rio Bravo I want Dude’s hand to stop shaking. Here I want the old man to get his steady hand back too, until I remember what he used to do with it.'
   - slug: 'no-country-for-old-men'
     note: 'Sheriff Bell wonders whether he can still match the violence he encounters. What scares me about Munny is how easily he can.'
+  - slug: 'the-further-mis-adventures-of-cliff-booth'
+    note: 'The Kid wants to hear how Munny did it, until he kills a man himself and hands back the gun. Charlie Peters gets there with a pig. Both needed the blood on their own hands to stop asking.'
 draft: false
 ---
 

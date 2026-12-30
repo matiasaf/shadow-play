@@ -18,6 +18,8 @@ connections:
     note: "Two studio employees in crisis and the working man beside them. Barton speaks for the common man and can't listen to Charlie; Rick lives off Cliff's body and rarely asks what it costs him. Both films end with fire and an ambiguous killer, but the Coens burn Hollywood down as hell and Tarantino uses the flamethrower to keep it standing."
   - slug: 'rio-bravo'
     note: "The friendship of professionals, with the sheriff's star turned into a prop. Dude recovers himself by holding a steady hand; Rick, by getting through a scene without forgetting his lines. Hawks lets the job dignify the man, while Tarantino asks what remains when the job is to imitate that dignity on television."
+  - slug: 'the-further-mis-adventures-of-cliff-booth'
+    note: 'Here Cliff takes the falls and Rick keeps the face. In 1977 Rick is in Australia and Cliff still acts like somebody''s double, only now he stands in for people who don''t want to know how their problem was solved. I miss Rick more than he does, or more than he admits.'
 draft: false
 ---
 
