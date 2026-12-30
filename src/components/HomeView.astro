@@ -24,6 +24,7 @@ const latestMovie = movies[0];
 const caseIndexById = new Map(movies.map((m, i) => [m.id, movies.length - i]));
 
 type DashboardGroup = {
+  /** Language-neutral: the same group has the same id in both languages. */
   id: string;
   title: string;
   href?: string;
@@ -73,6 +74,12 @@ const directorGroups: DashboardGroup[] = directors.map((director: DirectorGroup)
   sortRecency: newestTimestamp(director.films),
 }));
 
+// A film's tags are in the same order in both languages, so the English one names the theme.
+const englishTags = new Map((await getMovies('en')).map((movie) => [slugOf(movie), movie.data.tags]));
+const themeIds = new Map(
+  movies.flatMap((movie) => movie.data.tags.map((tag, i) => [tag, englishTags.get(slugOf(movie))?.[i] ?? tag] as const))
+);
+
 const tagMap = new Map<string, MovieEntry[]>();
 for (const movie of movies) {
   for (const tag of movie.data.tags) {
@@ -83,7 +90,7 @@ for (const movie of movies) {
 }
 const themeGroups: DashboardGroup[] = [...tagMap.entries()]
   .map(([tag, films]) => ({
-    id: tag,
+    id: themeIds.get(tag) ?? tag,
     title: tag,
     meta: groupMeta(films),
     films,
@@ -338,6 +345,7 @@ const dashboardConfig = {
                 <section
                   class="dashboard-group"
                   data-dashboard-group
+                  data-scroll-key={group.id}
                   data-visible-count={group.films.length}
                   data-sort-alpha={group.sortAlpha.toLocaleLowerCase()}
                   data-sort-count={group.sortCount}
