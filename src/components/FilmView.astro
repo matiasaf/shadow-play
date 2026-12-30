@@ -119,7 +119,7 @@ function youtubeEmbedUrl(url: string): string | null {
           <span class="film-reading-time">{readingTime}</span>
         </div>
         <h1 style={`--longest-word: ${longestWordEm(data.title)}`}>{data.title}</h1>
-        {data.originalTitle && <p class="original">{data.originalTitle}</p>}
+        {data.originalTitle && data.originalTitle !== data.title && <p class="original">{data.originalTitle}</p>}
 
         <div class="film-meta">
           <a class="director-link" href={directorHref}>{data.director}</a>
@@ -568,6 +568,11 @@ function youtubeEmbedUrl(url: string): string | null {
     line-height: 0.96;
     letter-spacing: 0;
     text-transform: uppercase;
+  }
+
+  /* Without an original title in between, the metadata keeps its distance from the heading. */
+  .selected-film-hero h1:has(+ .film-meta) {
+    margin-bottom: 1.4rem;
   }
 
   .selected-film-hero .original {
