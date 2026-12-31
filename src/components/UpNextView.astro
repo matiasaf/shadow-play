@@ -1,4 +1,5 @@
 ---
+import { longestWordEm } from '../lib/title-width';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { useTranslations, localizePath, dateLocale, type Lang } from '../i18n/ui';
 import { getWatchlist, groupByThread, watchSlugOf } from '../lib/watchlist';
@@ -46,7 +47,7 @@ let counter = 0;
   <section class="wrap upnext-intro">
     <div class="upnext-heading">
       <p class="eyebrow">{t('upnext.eyebrow')}</p>
-      <h1>{t('upnext.title')}</h1>
+      <h1 style={`--longest-word: ${longestWordEm(t('upnext.title'))}`}>{t('upnext.title')}</h1>
     </div>
     <div class="upnext-intro-copy">
       <p>{t('upnext.intro')}</p>
@@ -349,14 +350,18 @@ let counter = 0;
     padding-block: clamp(4rem, 9vw, 7rem) clamp(2.5rem, 5vw, 4rem);
   }
 
+  .upnext-heading {
+    container-type: inline-size;
+  }
+
   .upnext-heading .eyebrow {
     margin-bottom: 1.5rem;
   }
 
   .upnext-heading h1 {
-    max-width: 9ch;
-    font-size: clamp(3.6rem, 8vw, 7rem);
-    line-height: 0.82;
+    width: min-content;
+    font-size: min(clamp(3.6rem, 8vw, 7rem), 100cqi / var(--longest-word));
+    line-height: 0.98;
     text-align: left;
   }
 
@@ -683,7 +688,7 @@ let counter = 0;
 
   @media (max-width: 760px) {
     .upnext-heading h1 {
-      font-size: clamp(3rem, 16vw, 4.6rem);
+      font-size: min(clamp(3rem, 16vw, 4.6rem), 100cqi / var(--longest-word));
     }
   }
 </style>
