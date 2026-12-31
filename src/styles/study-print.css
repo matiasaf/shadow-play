@@ -1,0 +1,93 @@
+/* Only FilmView and DirectorView import this sheet. */
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  :root, :root body {
+    background: white;
+    min-height: 0;
+  }
+
+  body > :not(main),
+  #main :is(.film-backbar, .film-overline, .study-rail, .director-rail, .study-pager,
+    .director-map-link, .director-frame-strip, .director-dossier, .dossier-row,
+    .external-section, .connection-frame, .connection-action, .card-frame,
+    .card-topline, .card-footer, .frame-blinds, .frame-grain, .frame-vignette,
+    .film-rating span, dialog) {
+    display: none !important;
+  }
+
+  #main, #main * {
+    color: #171717;
+    background: transparent;
+    box-shadow: none;
+    text-shadow: none;
+    border-color: #aaa;
+  }
+
+  #main :is(article, header, .film-study-layout, .director-study-layout, .connection-grid,
+    .connection, .movie-grid, .card, .card-body, .film-dossier) {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    border: none;
+  }
+
+  #main :is(.wrap, .prose, .connections, .film-dossier, .dossier-tags, .director-films,
+    .director-obsessions, .film-logline, h1) {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  #main :is(h1, h2, h3, h4) {
+    break-after: avoid;
+    break-inside: avoid;
+    line-height: 1.15;
+    margin-block: 12pt 5pt;
+    font-size: 15pt;
+  }
+
+  #main h1 {
+    margin-top: 0;
+    font-size: 26pt;
+  }
+
+  #main :is(.film-meta, .film-rating, .original, figcaption, .tag-row) {
+    margin-block: 5pt;
+    gap: 5pt;
+    font-size: 10pt;
+  }
+
+  #main .sep {
+    background: #555;
+  }
+
+  #main .film-logline {
+    font-size: 13pt;
+  }
+
+  #main :is(figure, .connection, .card) {
+    break-inside: avoid;
+    margin-block: 10pt;
+  }
+
+  #main .frame-stage {
+    max-width: 125mm;
+    margin-inline: auto;
+  }
+
+  #main .frame-img {
+    filter: none;
+  }
+
+  #main :is(p, li, .why) {
+    orphans: 3;
+    widows: 3;
+    font-size: 11pt;
+    line-height: 1.45;
+    margin-block: 5pt;
+  }
+}
