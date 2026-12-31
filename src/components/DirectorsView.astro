@@ -1,4 +1,5 @@
 ---
+import { longestWordEm } from '../lib/title-width';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Frame from './Frame.astro';
 import { useTranslations, localizePath, type Lang } from '../i18n/ui';
@@ -19,7 +20,7 @@ const filmCount = directors.reduce((total, director) => total + director.films.l
   <section class="wrap directors-intro">
     <div class="directors-heading">
       <p class="eyebrow">{t('directors.eyebrow')}</p>
-      <h1>{t('directors.title')}</h1>
+      <h1 style={`--longest-word: ${longestWordEm(t('directors.title'))}`}>{t('directors.title')}</h1>
     </div>
     <div class="directors-intro-copy">
       <p>{t('directors.intro')}</p>
@@ -112,11 +113,9 @@ const filmCount = directors.reduce((total, director) => total + director.films.l
 
   .directors-intro h1 {
     width: min-content;
-    font-size: clamp(3.6rem, 7vw, 6.4rem);
-    font-weight: 900;
+    font-size: min(clamp(3.6rem, 7vw, 6.4rem), 100cqi / var(--longest-word));
     line-height: 0.9;
     text-align: left;
-    text-transform: uppercase;
   }
 
   .directors-intro-copy > p {
@@ -353,7 +352,7 @@ const filmCount = directors.reduce((total, director) => total + director.films.l
 
   @media (max-width: 760px) {
     .directors-intro h1 {
-      font-size: min(15cqi, 4.7rem);
+      font-size: min(15cqi, 4.7rem, 100cqi / var(--longest-word));
     }
 
     .director-card-body {
