@@ -18,6 +18,18 @@ test('film study shows its frame, connections and links onward', async ({ page }
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
+test('the original title shows only when it differs', async ({ page }) => {
+  const original = page.locator('.film-heading .original');
+
+  await page.goto('/films/the-further-mis-adventures-of-cliff-booth/');
+  await expect(page.locator('#main h1')).toHaveText('The Further Mis-Adventures of Cliff Booth');
+  await expect(original).toHaveCount(0);
+
+  await page.goto('/es/films/the-further-mis-adventures-of-cliff-booth/');
+  await expect(page.locator('#main h1')).toHaveText('Las nuevas desventuras de Cliff Booth');
+  await expect(original).toHaveText('The Further Mis-Adventures of Cliff Booth');
+});
+
 test('language switch keeps the same film', async ({ page }) => {
   await page.goto('/films/heat/');
 
