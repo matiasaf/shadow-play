@@ -2,7 +2,7 @@
 import GroupToggle from './GroupToggle.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { useTranslations, localizePath, type Lang } from '../i18n/ui';
-import { getMovies, slugOf } from '../lib/movies';
+import { getMovies, getTranslations, slugOf } from '../lib/movies';
 import { directorSlug, getDirectors, obsessionsOf } from '../lib/directors';
 import { themeHref } from '../lib/format';
 import { forceCollide, forceCenter, forceLink, forceManyBody, forceSimulation, forceY, scaleLinear, type SimulationNodeDatum } from 'd3';
@@ -288,6 +288,7 @@ const ideaCount = relationLinks.size;
 const themeOptions = Object.entries(tagIndex)
   .map(([tag, ids]) => ({ tag, count: ids.length }))
   .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, lang));
+const translatedTags = await getTranslations(lang, (movie) => movie.data.tags);
 const themeHrefs = Object.fromEntries(themeOptions.map(({ tag }) => [tag, themeHref(tag, lang)]));
 
 // "Where to start" suggestions for a map opened without a selection.
@@ -419,9 +420,9 @@ const config = {
           <i class="legend-line theme"></i>
           <span class="layer-picker-copy">
             <span>{t('map.themePicker')}</span>
-            <select id="map-theme">
+            <select id="map-theme" data-localized-param="tag">
               <option value="">{t('map.themeNone')}</option>
-              {themeOptions.map(({ tag, count }) => <option value={tag}>{`${tag} (${count})`}</option>)}
+              {themeOptions.map(({ tag, count }) => <option value={tag} data-translation={translatedTags.get(tag)}>{`${tag} (${count})`}</option>)}
             </select>
           </span>
           <b>{String(themeOptions.length).padStart(2, '0')}</b>

@@ -5,7 +5,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import MovieCard from './MovieCard.astro';
 import MovieRow from './MovieRow.astro';
 import { useTranslations, localizePath, type Lang } from '../i18n/ui';
-import { getMovies, slugOf, type MovieEntry } from '../lib/movies';
+import { getMovies, getTranslations, slugOf, type MovieEntry } from '../lib/movies';
 import { getDirectors, type DirectorGroup } from '../lib/directors';
 import { caseNo } from '../lib/format';
 
@@ -76,11 +76,9 @@ const directorGroups: DashboardGroup[] = directors.map((director: DirectorGroup)
   sortRecency: newestTimestamp(director.films),
 }));
 
-// A film's tags are in the same order in both languages, so the English one names the theme.
-const otherTags = new Map((await getMovies(lang === 'en' ? 'es' : 'en')).map((movie) => [slugOf(movie), movie.data.tags]));
-const translatedTags = new Map(
-  movies.flatMap((movie) => movie.data.tags.map((tag, i) => [tag, otherTags.get(slugOf(movie))?.[i]] as const))
-);
+// The language switch swaps the filter values for these; the English tag also names the theme.
+const translatedTags = await getTranslations(lang, (movie) => movie.data.tags);
+const translatedCountries = await getTranslations(lang, (movie) => [movie.data.country]);
 const tagMap = new Map<string, MovieEntry[]>();
 for (const movie of movies) {
   for (const tag of movie.data.tags) {
@@ -292,16 +290,16 @@ const dashboardConfig = {
         </label>
         <label>
           <span>{t('dashboard.filter.theme')}</span>
-          <select data-dashboard-filter="theme" autocomplete="off">
+          <select data-dashboard-filter="theme" data-localized-param="theme" autocomplete="off">
             <option value="">{t('dashboard.all')}</option>
             {themeGroups.map(({ title: tag }) => <option value={tag} data-translation={translatedTags.get(tag)}>{tag}</option>)}
           </select>
         </label>
         <label>
           <span>{t('dashboard.filter.country')}</span>
-          <select data-dashboard-filter="country" autocomplete="off">
+          <select data-dashboard-filter="country" data-localized-param="country" autocomplete="off">
             <option value="">{t('dashboard.all')}</option>
-            {countryOptions.map((country) => <option value={country}>{country}</option>)}
+            {countryOptions.map((country) => <option value={country} data-translation={translatedCountries.get(country!)}>{country}</option>)}
           </select>
         </label>
         <label>

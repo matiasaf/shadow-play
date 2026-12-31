@@ -19,6 +19,25 @@ export async function getMovies(lang: Lang): Promise<MovieEntry[]> {
     .sort((a, b) => b.data.watchedOn.valueOf() - a.data.watchedOn.valueOf());
 }
 
+/**
+ * Each value of a localized field mapped to its counterpart in the other language, paired by
+ * film and position (a film's tags are in the same order in both files).
+ */
+export async function getTranslations(
+  lang: Lang,
+  valuesOf: (movie: MovieEntry) => (string | undefined)[]
+): Promise<Map<string, string>> {
+  const other = new Map((await getMovies(lang === 'en' ? 'es' : 'en')).map((movie) => [slugOf(movie), valuesOf(movie)]));
+  const translations = new Map<string, string>();
+  for (const movie of await getMovies(lang)) {
+    valuesOf(movie).forEach((value, i) => {
+      const translation = other.get(slugOf(movie))?.[i];
+      if (value && translation) translations.set(value, translation);
+    });
+  }
+  return translations;
+}
+
 /** The neutral slug ("heat") for an entry id ("en/heat"). */
 export function slugOf(entry: MovieEntry): string {
   return parseId(entry.id).slug;

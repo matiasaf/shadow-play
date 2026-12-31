@@ -43,10 +43,13 @@ const order: Lang[] = ['en', 'es'];
       // The query and the hash hold page state (archive view, selected film on the map). A hash
       // that points to an element is a scroll target instead, and the anchor replaces it.
       link.search = location.search;
-      const translation = document.querySelector<HTMLOptionElement>('[data-dashboard-filter="theme"] option:checked')?.dataset.translation;
-      if (translation && link.hreflang !== document.documentElement.lang) {
-        const params = new URLSearchParams(link.search);
-        params.set('theme', translation);
+      if (link.hreflang !== document.documentElement.lang) {
+        // Themes and countries are written in each language: carry the counterpart of the choice.
+        const params = new URLSearchParams(location.search);
+        for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-localized-param]')) {
+          const translation = select.selectedOptions[0]?.dataset.translation;
+          if (translation) params.set(select.dataset.localizedParam!, translation);
+        }
         link.search = params.toString();
       }
       link.hash = document.getElementById(decodeURIComponent(location.hash.slice(1))) ? '' : location.hash;
