@@ -122,3 +122,41 @@ for (const [path, message] of [
     await expect(input(page)).toHaveAttribute('aria-expanded', 'true');
   });
 }
+
+test('loads prose once on demand and keeps metadata ahead of excerpts', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('/search/')) requests.push(new URL(request.url()).pathname);
+  });
+  await page.goto('/');
+  expect(requests).toEqual([]);
+  await trigger(page).click();
+  await input(page).fill('simmel');
+  const first = options(page).first();
+  await expect(first).toContainText('Cliff Booth');
+  await expect(first.locator('.search-excerpt')).toHaveText('Georg Simmel and the price of everything.');
+  await dialog(page).locator('[data-search-close]').click();
+  await trigger(page).click();
+  await input(page).fill('heat');
+  await expect(first.locator('.search-title')).toHaveText('Heat');
+  await expect(options(page).locator('.search-excerpt').first()).toBeVisible();
+  expect(requests).toEqual(['/search/en.json']);
+});
+
+test('director prose ignores accents and respects the locale', async ({ page }) => {
+  await page.goto('/es/');
+  await trigger(page).click();
+  await input(page).fill('misma religion');
+  const mann = options(page).locator('a[href="/es/directors/michael-mann/"]');
+  await expect(mann).toContainText('misma religión');
+  await input(page).fill('the price of everything');
+  await expect(dialog(page).getByRole('status')).toBeVisible();
+});
+
+test('metadata still works without the prose index', async ({ page }) => {
+  await page.route('**/search/en.json', route => route.abort());
+  await page.goto('/');
+  await trigger(page).click();
+  await input(page).fill('heat');
+  await expect(options(page).first()).toContainText('Heat');
+});

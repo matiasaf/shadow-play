@@ -1,6 +1,6 @@
 ---
 // Site-wide search: a build-time index of films, directors and the watchlist for
-// the page's language, searched in the browser. No essay text, no dependencies.
+// the page's language, searched in the browser. Study prose loads on first open.
 import { useTranslations, localizePath, getLangFromUrl } from '../i18n/ui';
 import { getMovies, slugOf } from '../lib/movies';
 import { getDirectors } from '../lib/directors';
@@ -125,6 +125,7 @@ const config = {
     terms: string;
   }
 
+  type Result = SearchItem & { excerpt?: string };
   const MAX_RESULTS = 8;
   const dialog = document.getElementById('site-search') as HTMLDialogElement | null;
   const trigger = document.querySelector<HTMLButtonElement>('[data-search-open]');
@@ -149,11 +150,42 @@ const config = {
         .toLowerCase();
     const titles = index.map((item) => fold(item.title));
 
-    let results: SearchItem[] = [];
+    const studies = new Map<string, { text: string; terms: string }>();
+    let loaded = false;
+    let loading = false;
+
+    async function loadStudies() {
+      if (loaded || loading) return;
+      loading = true;
+      try {
+        const response = await fetch(`/search/${document.documentElement.lang}.json`);
+        if (!response.ok) return;
+        const data: Record<string, string> = await response.json();
+        for (const [href, text] of Object.entries(data)) {
+          studies.set(href, { text, terms: fold(text) });
+        }
+        loaded = true;
+      } catch {
+        // Metadata remains searchable offline. Retry on the next open.
+      } finally {
+        loading = false;
+        if (dialog!.open) render(active);
+      }
+    }
+
+    function excerpt(text: string, at: number, length: number) {
+      const before = text.slice(Math.max(0, at - 91), at).match(/[^.!?]*$/)![0];
+      const after = text.slice(at + length, at + length + 141).match(/^.*?(?:[.!?](?= |$)|$)/)![0];
+      const left = before.length > 90 ? '…' + before.slice(-90) : before.trimStart();
+      const right = after.length > 140 ? after.slice(0, 140) + '…' : after;
+      return left + text.slice(at, at + length) + right;
+    }
+
+    let results: Result[] = [];
     let active = -1;
 
-    function search(query: string): SearchItem[] {
-      const q = fold(query).trim();
+    function search(query: string): Result[] {
+      const q = fold(query).trim().replace(/\s+/g, ' ');
       const words = q.split(/\s+/).filter(Boolean);
       if (words.length === 0) return [];
       // Rank: title starts with the query > title contains it > other terms only.
@@ -164,10 +196,19 @@ const config = {
         const rank = title.startsWith(q) ? 0 : title.includes(q) ? 1 : 2;
         scored.push({ item, rank, i });
       });
-      return scored
+      const matches: Result[] = scored
         .sort((a, b) => a.rank - b.rank || a.i - b.i)
         .slice(0, MAX_RESULTS)
         .map(({ item }) => item);
+      // Phrase matches in prose fill remaining slots without duplicating metadata hits.
+      for (const item of index) {
+        if (matches.length === MAX_RESULTS) break;
+        const study = studies.get(item.href);
+        if (!study || matches.includes(item)) continue;
+        const at = study.terms.indexOf(q);
+        if (at >= 0) matches.push({ ...item, excerpt: excerpt(study.text, at, q.length) });
+      }
+      return matches;
     }
 
     function setActive(next: number) {
@@ -182,7 +223,7 @@ const config = {
       }
     }
 
-    function render() {
+    function render(selected = 0) {
       const query = input!.value;
       results = search(query);
       list!.replaceChildren(
@@ -204,6 +245,12 @@ const config = {
           sub.className = 'search-sub';
           sub.textContent = item.sub;
           link.append(kind, title, sub);
+          if (item.excerpt) {
+            const snippet = document.createElement('span');
+            snippet.className = 'search-excerpt';
+            snippet.textContent = item.excerpt;
+            link.append(snippet);
+          }
           li.append(link);
           li.addEventListener('mousemove', () => {
             if (active !== i) setActive(i);
@@ -213,15 +260,16 @@ const config = {
       );
       const hasQuery = query.trim() !== '';
       list!.hidden = results.length === 0;
-      empty!.hidden = !hasQuery || results.length > 0;
+      empty!.hidden = loading || !hasQuery || results.length > 0;
       input!.setAttribute('aria-expanded', String(results.length > 0));
-      setActive(results.length > 0 ? 0 : -1);
+      setActive(results.length ? Math.max(0, selected) : -1);
     }
 
     function open() {
       if (dialog!.open) return;
       dialog!.showModal();
       input!.select();
+      void loadStudies();
       render();
     }
 
@@ -237,7 +285,7 @@ const config = {
       if (event.target === dialog) close();
     });
 
-    input.addEventListener('input', render);
+    input.addEventListener('input', () => render());
     input.addEventListener('keydown', (event) => {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         if (results.length === 0) return;
@@ -426,6 +474,13 @@ const config = {
   .search-results :global(.search-sub) {
     color: var(--text-soft);
     font-size: 0.8rem;
+  }
+
+  .search-results :global(.search-excerpt) {
+    grid-column: -2 / -1;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
   }
 
   .search-empty {
